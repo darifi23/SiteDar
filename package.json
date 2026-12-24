@@ -1,0 +1,14 @@
+{
+  "description": "SiteDar (working name) \u2014 multi-tenant website builder SaaS for Moroccan small businesses. Zero dependencies, Node.js.",
+  "engines": {
+    "node": "24.x"
+  },
+  "name": "website-builder-saas",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run-tests.js"
+  },
+  "version": "0.2.0",
+  "main": "server.js"
+}

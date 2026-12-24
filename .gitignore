@@ -1,0 +1,30 @@
+# Local data (contains password hashes) — never commit
+data/
+*.db.json
+sitedar-export.json
+*-export.json
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+
+# Dependencies / build
+node_modules/
+dist/
+.next/
+.vercel/
+
+# Logs / OS / editor
+*.log
+.DS_Store
+.idea/
+.vscode/
+client/dist/
+uploads/
+screenshots/
+*.db
+*.sqlite
+coverage/
+.build/
+build/

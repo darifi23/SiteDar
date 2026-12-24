@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SiteDar (nom de travail) — Créez le site de votre business au Maroc</title>
+<meta name="description" content="Site web une page pour agences de voyage, cafés, salons et freelances au Maroc. Modèles prêts, édition simple, bouton WhatsApp.">
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="logo" href="#/">🏠 SiteDar <span class="badge" data-i18n="badge">nom de travail · version de test</span></a>
+  <div class="topbar-actions">
+    <button class="btn small lang-toggle" id="lang-toggle" type="button" aria-label="Changer de langue / تغيير اللغة">العربية</button>
+    <button class="btn small menu-toggle" id="menu-toggle" type="button" aria-label="Menu" aria-expanded="false">☰</button>
+  </div>
+  <nav id="main-nav" class="nav-panel">
+    <a href="#templates" data-i18n="navTemplates">Modèles</a>
+    <a href="/pricing" data-i18n="navPricing">Tarifs</a>
+    <a href="/terms" data-i18n="navTerms">Conditions</a>
+    <a href="/privacy" data-i18n="navPrivacy">Confidentialité</a>
+    <a href="/contact" data-i18n="navContact">Contact</a>
+    <a href="#faq">FAQ</a>
+    <span id="nav-auth"></span>
+  </nav>
+</header>
+
+<main>
+  <!-- Landing -->
+  <section id="view-landing">
+    <div class="hero">
+      <h1 data-i18n="heroTitle">Votre business mérite un vrai site web.</h1>
+      <p data-i18n="heroText">Choisissez un modèle, changez les textes et les prix, publiez. Vos clients vous trouvent sur Google et vous écrivent directement sur WhatsApp. Arabe (RTL) ou français, parfait sur téléphone.</p>
+      <div class="hero-actions">
+        <a class="btn primary big" href="#/signup" data-i18n="heroCta">Créer mon site gratuitement</a>
+        <a class="btn big" href="/s/demo-cafe" target="_blank" rel="noopener" data-i18n="heroDemo">Voir un site démo</a>
+      </div>
+      <p class="muted" data-i18n="heroNote">Version de test : l’adresse publique est /s/votre-nom. Les vrais sous-domaines et domaines personnalisés arrivent en Phase 2C.</p>
+    </div>
+
+    <section class="block" id="templates">
+      <h2 data-i18n="templatesTitle">4 modèles prêts pour le Maroc</h2>
+      <p class="muted" data-i18n="templatesSub">Agence de voyage en premier — notre premier segment — puis café, salon et freelance.</p>
+      <div class="grid" id="template-grid"></div>
+    </section>
+
+    <section class="block" id="pricing">
+      <h2><span data-i18n="pricingTitle">Tarifs</span> <span class="muted" data-i18n="pricingNote">(accès anticipé — hypothèse à valider, paiement manuel)</span></h2>
+      <div class="grid two">
+        <article class="card">
+          <h3>Free — 0 DH</h3>
+          <ul>
+            <li data-i18n="free1">1 site une page</li>
+            <li><span data-i18n="free2">Adresse</span> <code>/s/votre-nom</code> <span data-i18n="free2b">(sous-domaine réel en Phase 2C)</span></li>
+            <li data-i18n="free3">4 modèles, arabe / français, bouton WhatsApp</li>
+            <li data-i18n="free4">Jusqu’à 3 photos de galerie</li>
+            <li data-i18n="free5">Badge « Créé avec SiteDar » sur le site public</li>
+          </ul>
+          <a class="btn primary" href="#/signup" data-i18n="freeCta">Commencer gratuitement</a>
+        </article>
+        <article class="card pro">
+          <h3>Pro — 49 DH/mois <span data-i18n="proYearly">ou 490 DH/an</span> <span class="badge" data-i18n="hypothesis">hypothèse</span></h3>
+          <ul>
+            <li data-i18n="pro1">Jusqu’à 5 sites</li>
+            <li data-i18n="pro2">Logo + jusqu’à 12 photos de galerie par site</li>
+            <li data-i18n="pro3">Sans badge SiteDar</li>
+            <li>🔒 <span data-i18n="pro4">Domaine personnalisé (ex. votrecafe.ma) — Phase 2C, pas encore actif</span></li>
+          </ul>
+          <p class="muted" data-i18n="proNote">Paiement manuel (pas de carte en ligne) : créez une commande, contactez-nous pour les instructions, envoyez votre référence, un administrateur active le Pro. Fait pour vous : 499 DH une fois (hypothèse), sur demande.</p>
+          <a class="btn primary" href="#/billing" data-i18n="proCta">Passer à Pro (manuel)</a>
+          <p><a href="/pricing" data-i18n="pricingDetails">Détails des tarifs →</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section class="block" id="faq">
+      <h2 data-i18n="faqTitle">Questions fréquentes</h2>
+      <details><summary data-i18n="faq1q">Je ne sais pas coder. C’est pour moi ?</summary><p data-i18n="faq1a">Oui. Vous remplissez des champs simples : nom, services, prix, téléphone WhatsApp, horaires. Aucun code.</p></details>
+      <details><summary data-i18n="faq2q">Mon site sera en arabe ou en français ?</summary><p data-i18n="faq2a">Les deux sont possibles. L’arabe s’affiche en RTL (droite à gauche), le français en LTR. Vous choisissez par site, et cette page d’accueil aussi.</p></details>
+      <details><summary data-i18n="faq3q">Puis-je utiliser mon propre domaine (moncafe.ma) ?</summary><p data-i18n="faq3a">Pas encore. C’est prévu en Phase 2C, avec les vrais sous-domaines. Rien n’est simulé comme “actif” ici.</p></details>
+      <details><summary data-i18n="faq4q">Puis-je mettre mes photos ?</summary><p data-i18n="faq4a">Oui : jusqu’à 3 photos de galerie en Free, logo + 12 photos en Pro. Les photos sont compressées sur votre téléphone avant l’envoi.</p></details>
+      <details><summary data-i18n="faq5q">Comment mes clients me contactent ?</summary><p data-i18n="faq5a">Avec le bouton WhatsApp de votre site, qui ouvre une conversation vers le numéro que vous avez saisi.</p></details>
+      <details><summary data-i18n="faq6q">J’ai oublié mon mot de passe ?</summary><p data-i18n="faq6a">Utilisez “Mot de passe oublié” sur la page de connexion. L’email automatique n’est pas encore connecté : un administrateur vous enverra le lien de réinitialisation.</p></details>
+    </section>
+  </section>
+
+  <!-- Auth -->
+  <section id="view-auth" class="block narrow hidden">
+    <h2 id="auth-title">Connexion</h2>
+    <form id="auth-form">
+      <label id="auth-name-wrap" class="hidden"><span data-i18n="yourName">Votre nom</span>
+        <input id="auth-name" autocomplete="name" placeholder="Ex. Sara Alaoui">
+      </label>
+      <label>Email
+        <input id="auth-email" type="email" required autocomplete="email" placeholder="vous@exemple.ma">
+      </label>
+      <label><span data-i18n="password">Mot de passe</span>
+        <input id="auth-password" type="password" required autocomplete="current-password" minlength="6">
+      </label>
+      <p class="error" id="auth-error"></p>
+      <button class="btn primary big full" type="submit" id="auth-submit">Se connecter</button>
+    </form>
+    <p class="muted" id="auth-switch"></p>
+    <p><a href="#/forgot" data-i18n="forgot">Mot de passe oublié ?</a></p>
+    <div class="demo-box">
+      <strong data-i18n="demoBox">Compte démo (test uniquement) :</strong><br>
+      <code>demo@sitedar.local</code> / <code>demo1234</code>
+      <button class="btn small" id="demo-fill" type="button" data-i18n="fill">Remplir</button>
+    </div>
+  </section>
+
+  <!-- Forgot / reset / verify -->
+  <section id="view-forgot" class="block narrow hidden">
+    <h2 data-i18n="forgotTitle">Mot de passe oublié</h2>
+    <p class="muted" data-i18n="forgotNote">L’email automatique n’est pas encore connecté. En production, un administrateur vous enverra le lien. En test local, le lien s’affiche ici.</p>
+    <form id="forgot-form">
+      <label>Email <input id="forgot-email" type="email" required autocomplete="email" placeholder="vous@exemple.ma"></label>
+      <p class="error" id="forgot-error"></p>
+      <p class="success" id="forgot-success"></p>
+      <button class="btn primary big full" type="submit" data-i18n="forgotSubmit">Demander un lien de réinitialisation</button>
+    </form>
+    <p><a href="#/login" data-i18n="backLogin">← Retour à la connexion</a></p>
+  </section>
+
+  <section id="view-reset" class="block narrow hidden">
+    <h2 data-i18n="resetTitle">Nouveau mot de passe</h2>
+    <form id="reset-form">
+      <label><span data-i18n="newPassword">Nouveau mot de passe (6 caractères min.)</span>
+        <input id="reset-password" type="password" required autocomplete="new-password" minlength="6">
+      </label>
+      <p class="error" id="reset-error"></p>
+      <p class="success" id="reset-success"></p>
+      <button class="btn primary big full" type="submit" data-i18n="resetSubmit">Mettre à jour le mot de passe</button>
+    </form>
+    <p><a href="#/login" data-i18n="backLogin">← Retour à la connexion</a></p>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="view-dashboard" class="block hidden">
+    <div class="row between wrap"><h2 data-i18n="mySites">Mes sites</h2><span class="badge" id="plan-badge"></span></div>
+    <p class="error" id="plan-warning"></p>
+    <p><a class="btn small" href="#/billing" data-i18n="billingLink">Mon plan / facturation (paiement manuel)</a></p>
+    <div id="sites-list" class="grid"></div>
+
+    <h3 class="mt" data-i18n="createTitle">Créer un nouveau site</h3>
+    <form id="create-form" class="card">
+      <label><span data-i18n="template">Modèle</span>
+        <select id="create-template" required></select>
+      </label>
+      <label><span data-i18n="businessName">Nom du business</span>
+        <input id="create-name" required maxlength="120" placeholder="Ex. Agence Atlas Voyages">
+      </label>
+      <label><span data-i18n="siteAddress">Adresse du site (slug)</span>
+        <span class="slug-row"><span class="muted">/s/</span><input id="create-slug" required pattern="[a-z0-9][a-z0-9-]*[a-z0-9]" placeholder="atlas-voyages"></span>
+        <small class="muted" data-i18n="slugNote">Lettres minuscules, chiffres et tirets. Unique pour tous les utilisateurs. Sous-domaine réel en Phase 2C.</small>
+      </label>
+      <label><span data-i18n="siteLanguage">Langue du site</span>
+        <select id="create-language"><option value="fr">Français (LTR)</option><option value="ar">العربية (RTL)</option></select>
+      </label>
+      <p class="error" id="create-error"></p>
+      <button class="btn primary" type="submit" data-i18n="createSubmit">Créer le site</button>
+    </form>
+  </section>
+
+  <!-- Editor -->
+  <section id="view-editor" class="block hidden">
+    <div class="row between wrap">
+      <h2><span data-i18n="edit">Éditer</span> : <span id="editor-title"></span></h2>
+      <div class="row wrap">
+        <a class="btn" id="editor-preview" target="_blank" rel="noopener" data-i18n="publicPreview">Aperçu public</a>
+        <button class="btn" id="editor-publish" type="button"></button>
+        <a class="btn" href="#/dashboard">← <span data-i18n="mySites">Mes sites</span></a>
+      </div>
+    </div>
+    <p class="muted" id="editor-status"></p>
+    <form id="editor-form" class="card">
+      <div class="grid two">
+        <label><span data-i18n="businessName">Nom du business</span> <input id="f-businessName" required maxlength="120"></label>
+        <label><span data-i18n="tagline">Slogan</span> <input id="f-tagline" maxlength="160"></label>
+        <label><span data-i18n="heroField">Titre principal (hero)</span> <input id="f-heroTitle" maxlength="160"></label>
+        <label><span data-i18n="color">Couleur principale</span> <input id="f-primaryColor" type="color"></label>
+      </div>
+      <label><span data-i18n="heroTextField">Texte principal</span> <textarea id="f-heroText" rows="3" maxlength="600"></textarea></label>
+      <div class="grid two">
+        <label><span data-i18n="phone">Téléphone (format international)</span> <input id="f-phone" inputmode="tel" placeholder="2126…"></label>
+        <label>WhatsApp <input id="f-whatsapp" inputmode="tel" placeholder="2126…"></label>
+        <label><span data-i18n="city">Ville</span> <input id="f-city" maxlength="80"></label>
+        <label><span data-i18n="address">Adresse</span> <input id="f-address" maxlength="200"></label>
+        <label><span data-i18n="hours">Horaires d’ouverture</span> <input id="f-openingHours" maxlength="160" placeholder="Lun–Sam 09:00 – 19:00"></label>
+        <label><span data-i18n="language">Langue</span>
+          <select id="f-language"><option value="fr">Français (LTR)</option><option value="ar">العربية (RTL)</option></select>
+        </label>
+      </div>
+
+      <h3 data-i18n="services">Services / articles</h3>
+      <div id="services-list"></div>
+      <button class="btn small" id="service-add" type="button" data-i18n="addService">+ Ajouter un service</button>
+
+      <h3 class="mt" data-i18n="photos">Photos</h3>
+      <p class="muted" id="photos-note"></p>
+      <div class="grid two">
+        <div class="card">
+          <h4 data-i18n="logoPhoto">Logo (Pro)</h4>
+          <div id="logo-preview" class="photo-slot"></div>
+          <label class="btn small"><span data-i18n="uploadLogo">Envoyer / remplacer le logo</span>
+            <input id="logo-file" type="file" accept="image/jpeg,image/png,image/webp" class="hidden-file">
+          </label>
+          <button class="btn small danger hidden" id="logo-remove" type="button" data-i18n="removePhoto">Retirer</button>
+        </div>
+        <div class="card">
+          <h4 data-i18n="galleryPhotos">Galerie</h4>
+          <div id="gallery-preview" class="thumb-grid"></div>
+          <label class="btn small"><span data-i18n="addPhoto">+ Ajouter une photo</span>
+            <input id="gallery-file" type="file" accept="image/jpeg,image/png,image/webp" class="hidden-file">
+          </label>
+        </div>
+      </div>
+      <p class="error" id="photos-error"></p>
+      <p class="success" id="photos-success"></p>
+      <div class="locked mt" data-i18n="lockedNote">
+        🔒 Domaine personnalisé : Phase 2C, pas encore actif. Paiement Pro manuel via « Mon plan / facturation ».
+      </div>
+
+      <p class="error" id="editor-error"></p>
+      <p class="success" id="editor-success"></p>
+      <div class="row between wrap mt">
+        <button class="btn primary big" type="submit" data-i18n="save">Enregistrer</button>
+        <button class="btn danger" id="editor-delete" type="button" data-i18n="deleteSite">Supprimer ce site</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Billing -->
+  <section id="view-billing" class="block hidden">
+    <h2 data-i18n="billingTitle">Mon plan / facturation</h2>
+    <p class="muted" data-i18n="billingNote">Accès anticipé : tarifs en hypothèse, paiement manuel uniquement (pas de carte en ligne). Créez une commande, contactez-nous pour les instructions de paiement, envoyez votre référence, un administrateur confirme et active le Pro.</p>
+    <div class="card" id="billing-status"></div>
+    <h3 class="mt" data-i18n="upgradeTitle">Passer à Pro</h3>
+    <div class="grid two">
+      <article class="card pro"><h3>Pro — 49 DH <span data-i18n="perMonth">/ mois</span></h3>
+        <p class="muted" data-i18n="proShort">5 sites, logo, 12 photos/site, sans badge.</p>
+        <button class="btn primary" id="order-monthly" type="button" data-i18n="orderMonthly">Commander 1 mois (manuel)</button></article>
+      <article class="card pro"><h3>Pro — 490 DH <span data-i18n="perYear">/ an</span></h3>
+        <p class="muted" data-i18n="proShort">5 sites, logo, 12 photos/site, sans badge.</p>
+        <button class="btn primary" id="order-yearly" type="button" data-i18n="orderYearly">Commander 1 an (manuel)</button></article>
+    </div>
+    <p class="muted" data-i18n="doneForYou">Fait pour vous : 499 DH une fois (hypothèse) — nous créons votre site, sur demande via la page contact.</p>
+    <p class="error" id="billing-error"></p>
+    <p class="success" id="billing-success"></p>
+    <h3 class="mt" data-i18n="myOrders">Mes commandes</h3>
+    <div id="billing-orders" class="grid"></div>
+    <h3 class="mt" data-i18n="myPayments">Mes paiements confirmés</h3>
+    <div id="billing-payments" class="grid"></div>
+    <p><a href="/pricing" data-i18n="pricingDetails">Détails des tarifs →</a> · <a href="#/dashboard" data-i18n="mySites">Mes sites</a></p>
+  </section>
+
+  <!-- Admin -->
+  <section id="view-admin" class="block hidden">
+    <h2>Admin — SiteDar</h2>
+    <p class="muted">Utilisateurs, sites, suspension, liens de réinitialisation, export/import. Email automatique non connecté : envoyez les liens de reset manuellement.</p>
+    <p class="error" id="admin-error"></p>
+    <p class="success" id="admin-success"></p>
+
+    <div class="row wrap">
+      <button class="btn" id="admin-refresh" type="button">↻ Actualiser</button>
+      <button class="btn" id="admin-export" type="button">⬇ Exporter les données (JSON)</button>
+    </div>
+    <p class="muted">L’export contient les empreintes de mots de passe : gardez le fichier secret.</p>
+
+    <h3 class="mt">Utilisateurs</h3>
+    <div id="admin-users" class="grid"></div>
+
+    <h3 class="mt">Sites</h3>
+    <div id="admin-sites" class="grid"></div>
+
+    <h3 class="mt">Facturation manuelle (commandes + registre)</h3>
+    <p class="muted" id="admin-billing-total"></p>
+    <div id="admin-orders" class="grid"></div>
+    <h4 class="mt">Paiements confirmés (registre, append-only)</h4>
+    <div id="admin-payments" class="grid"></div>
+
+    <h3 class="mt">Importer / restaurer</h3>
+    <div class="card">
+      <p class="muted">Collez un export JSON. Ceci <strong>remplace</strong> utilisateurs et sites et déconnecte tout le monde.</p>
+      <textarea id="admin-import-text" rows="5" placeholder='{"users":[...],"sites":[...]}'></textarea>
+      <label class="row"><input type="checkbox" id="admin-import-confirm" style="width:auto"> Je confirme la restauration (RESTORE)</label>
+      <button class="btn danger" id="admin-import" type="button">Restaurer</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span data-i18n="footer">SiteDar est un nom de travail non enregistré. Accès anticipé / version de test : adresse /s/:slug, paiement manuel, email automatique non connecté, données de test pouvant être réinitialisées.</span>
+  <p><a href="/pricing">Tarifs</a> · <a href="/terms">Conditions</a> · <a href="/privacy">Confidentialité</a> · <a href="/contact">Contact</a></p>
+</footer>
+<script src="/app.js"></script>
+</body>
+</html>
