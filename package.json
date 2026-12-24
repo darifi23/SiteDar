@@ -9,6 +9,6 @@
     "start": "node server.js",
     "test": "node tests/run-tests.js"
   },
-  "version": "0.2.0",
+  "version": "2.1.0",
   "main": "server.js"
 }

@@ -91,3 +91,20 @@ code{background:#f3f4f6;border-radius:6px;padding:1px 6px;word-break:break-all}
 .hidden-file{display:none}
 label.btn{cursor:pointer}
 @media (max-width:520px){.thumb-grid{grid-template-columns:repeat(auto-fill,minmax(78px,1fr))}.thumb{height:74px}}
+
+/* v2.1 themes picker, share/QR, view bars, service reorder */
+.theme-picker{display:flex;flex-wrap:wrap;gap:10px}
+.theme-option{display:flex;flex-direction:column;align-items:center;gap:6px;border:2px solid var(--line);background:#fff;border-radius:14px;padding:10px 12px;cursor:pointer;font:inherit;font-weight:650;min-width:92px}
+.theme-option.selected{border-color:var(--brand);box-shadow:0 0 0 2px #ffedd5}
+.theme-swatches{display:flex;gap:4px}
+.theme-swatches i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:block}
+.share-panel{margin-top:12px;border:1px dashed var(--line);border-radius:14px;padding:14px;text-align:center;background:var(--soft)}
+.share-panel .qr-box{width:190px;height:190px;margin:0 auto 10px;background:#fff;border-radius:12px;padding:8px}
+.share-panel .qr-box svg{width:100%;height:100%;display:block}
+.view-bars{display:flex;align-items:flex-end;gap:4px;height:44px;margin:8px 0 4px}
+.view-bars i{flex:1;background:var(--brand);border-radius:4px 4px 0 0;min-height:3px;display:block}
+.view-days{display:flex;gap:4px}
+.view-days span{flex:1;text-align:center;font-size:.68rem;color:var(--muted)}
+.svc-move{display:flex;flex-direction:column;gap:4px}
+.svc-move button{padding:2px 10px}
+@media (max-width:520px){.theme-option{min-width:76px;padding:8px}.share-panel .qr-box{width:170px;height:170px}}

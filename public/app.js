@@ -3,6 +3,8 @@ const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 let me = null;
 let templates = [];
+let themes = [];
+let selectedTheme = 'classic';
 let currentSite = null;
 let authMode = 'login';
 let lang = localStorage.getItem('sitedar-lang') || 'fr';
@@ -15,11 +17,11 @@ const I18N = {
     heroText: 'Choisissez un modèle, changez les textes et les prix, publiez. Vos clients vous trouvent sur Google et vous écrivent directement sur WhatsApp. Arabe (RTL) ou français, parfait sur téléphone.',
     heroCta: 'Créer mon site gratuitement', heroDemo: 'Voir un site démo',
     heroNote: 'Version de test : l’adresse publique est /s/votre-nom. Les vrais sous-domaines et domaines personnalisés arrivent en Phase 2C.',
-    templatesTitle: '4 modèles prêts pour le Maroc',
-    templatesSub: 'Agence de voyage en premier — notre premier segment — puis café, salon et freelance.',
+    templatesTitle: '7 modèles prêts pour le Maroc',
+    templatesSub: 'Agence de voyage en premier — notre premier segment — puis café, salon, freelance, clinique, salle de sport et artisan.',
     pricingTitle: 'Tarifs', pricingNote: '(accès anticipé — hypothèse à valider, paiement manuel)',
     free1: '1 site une page', free2: 'Adresse', free2b: '(sous-domaine réel en Phase 2C)',
-    free3: '4 modèles, arabe / français, bouton WhatsApp', free4: 'Jusqu’à 3 photos de galerie', free5: 'Badge « Créé avec SiteDar » sur le site public', freeCta: 'Commencer gratuitement',
+    free3: '7 modèles, arabe / français, bouton WhatsApp, QR code de partage', free4: 'Jusqu’à 3 photos de galerie', free5: 'Badge « Créé avec SiteDar » sur le site public', freeCta: 'Commencer gratuitement',
     hypothesis: 'hypothèse', pro1: 'Jusqu’à 5 sites',
     pro2: 'Logo + jusqu’à 12 photos de galerie par site',
     pro3: 'Sans badge SiteDar',
@@ -56,7 +58,7 @@ const I18N = {
     navTerms: 'Conditions', navPrivacy: 'Confidentialité', navContact: 'Contact',
     billingLink: 'Mon plan / facturation (paiement manuel)', billingTitle: 'Mon plan / facturation',
     billingNote: 'Accès anticipé : tarifs en hypothèse, paiement manuel uniquement (pas de carte en ligne). Créez une commande, contactez-nous pour les instructions de paiement, envoyez votre référence, un administrateur confirme et active le Pro.',
-    upgradeTitle: 'Passer à Pro', perMonth: '/ mois', perYear: '/ an', proShort: '5 sites, logo, 12 photos/site, sans badge.',
+    upgradeTitle: 'Passer à Pro', perMonth: '/ mois', perYear: '/ an', proShort: '5 sites, logo, 12 photos/site, sans badge, visites 7 jours.',
     orderMonthly: 'Commander 1 mois (manuel)', orderYearly: 'Commander 1 an (manuel)',
     doneForYou: 'Fait pour vous : 499 DH une fois (hypothèse) — nous créons votre site, sur demande via la page contact.',
     myOrders: 'Mes commandes', myPayments: 'Mes paiements confirmés',
@@ -68,6 +70,20 @@ const I18N = {
     noSites: 'Aucun site pour le moment. Créez votre premier site ci-dessous.',
     plan: 'Plan', paymentNotConnected: 'paiement manuel',
     publish: 'Publier', unpublish: 'Dépublier',
+    proViews: 'Statistiques de visites des 7 derniers jours',
+    theme: 'Thème de couleurs', linksTitle: 'Liens (Google Maps, Instagram, Facebook)',
+    mapsLink: 'Lien Google Maps',
+    linksNote: 'Liens officiels https uniquement. Les boutons apparaissent sur votre site public seulement si le lien est rempli.',
+    seoTitle2: 'Titre et description Google / WhatsApp',
+    seoTitleField: 'Titre de la page (70 caractères max)', seoDescField: 'Description (160 caractères max)',
+    seoNote: 'Vide = titre et texte de votre site utilisés automatiquement.',
+    views: 'visites', views7: 'Visites — 7 derniers jours (Pro)',
+    viewsFreeNote: 'Total des visites. Le détail des 7 derniers jours est réservé Pro.',
+    duplicate: 'Dupliquer', copyLink: 'Copier le lien', copied: 'Lien copié ✅',
+    shareWhatsApp: 'Partager sur WhatsApp', qrCode: 'QR code',
+    qrNote: 'Imprimez ce QR code (vitrine, carte, menu) : il ouvre votre site public.',
+    downloadSvg: 'Télécharger SVG', downloadPng: 'Télécharger PNG',
+    duplicated: 'Copie créée (brouillon, non publiée) ✅',
   },
   ar: {
     badge: 'اسم مؤقت · نسخة تجريبية', navTemplates: 'القوالب', navPricing: 'الأثمنة',
@@ -75,11 +91,11 @@ const I18N = {
     heroText: 'اختر قالباً، غيّر النصوص والأثمنة، ثم انشر. زبناؤك يجدونك على Google ويراسلونك مباشرة على WhatsApp. بالعربية (RTL) أو الفرنسية، مثالي على الهاتف.',
     heroCta: 'أنشئ موقعي مجاناً', heroDemo: 'شاهد موقعاً تجريبياً',
     heroNote: 'نسخة تجريبية: العنوان العمومي هو /s/اسمك. النطاقات الفرعية الحقيقية والنطاقات الخاصة قادمة في المرحلة 2C.',
-    templatesTitle: '4 قوالب جاهزة للمغرب',
-    templatesSub: 'وكالة الأسفار أولاً — قطاعنا الأول — ثم المقهى والصالون والمستقل.',
+    templatesTitle: '7 قوالب جاهزة للمغرب',
+    templatesSub: 'وكالة الأسفار أولاً — قطاعنا الأول — ثم المقهى والصالون والمستقل والعيادة وقاعة الرياضة والحرفي.',
     pricingTitle: 'الأثمنة', pricingNote: '(وصول مبكر — فرضية للتحقق، دفع يدوي)',
     free1: 'موقع من صفحة واحدة', free2: 'العنوان', free2b: '(نطاق فرعي حقيقي في المرحلة 2C)',
-    free3: '4 قوالب، عربية / فرنسية، زر WhatsApp', free4: 'حتى 3 صور في المعرض', free5: 'شارة «صُنع بواسطة SiteDar» على الموقع العمومي', freeCta: 'ابدأ مجاناً',
+    free3: '7 قوالب، عربية / فرنسية، زر WhatsApp، رمز QR للمشاركة', free4: 'حتى 3 صور في المعرض', free5: 'شارة «صُنع بواسطة SiteDar» على الموقع العمومي', freeCta: 'ابدأ مجاناً',
     hypothesis: 'فرضية', pro1: 'حتى 5 مواقع',
     pro2: 'شعار + حتى 12 صورة في المعرض لكل موقع',
     pro3: 'بدون شارة SiteDar',
@@ -116,7 +132,7 @@ const I18N = {
     navTerms: 'الشروط', navPrivacy: 'الخصوصية', navContact: 'تواصل',
     billingLink: 'خطتي / الفوترة (دفع يدوي)', billingTitle: 'خطتي / الفوترة',
     billingNote: 'وصول مبكر: الأثمنة فرضية، الدفع يدوي فقط (لا بطاقة عبر الإنترنت). أنشئ طلباً، تواصل معنا لتعليمات الدفع، أرسل المرجع، مسؤول يؤكد ويفعّل Pro.',
-    upgradeTitle: 'انتقل إلى Pro', perMonth: '/ شهر', perYear: '/ سنة', proShort: '5 مواقع، شعار، 12 صورة/موقع، بدون شارة.',
+    upgradeTitle: 'انتقل إلى Pro', perMonth: '/ شهر', perYear: '/ سنة', proShort: '5 مواقع، شعار، 12 صورة/موقع، بدون شارة، زيارات 7 أيام.',
     orderMonthly: 'اطلب شهراً (يدوي)', orderYearly: 'اطلب سنة (يدوي)',
     doneForYou: 'نصنعه لك: 499 درهم مرة واحدة (فرضية) — ننشئ موقعك، عند الطلب عبر صفحة التواصل.',
     myOrders: 'طلباتي', myPayments: 'مدفوعاتي المؤكدة',
@@ -128,6 +144,20 @@ const I18N = {
     noSites: 'لا مواقع بعد. أنشئ أول موقع أسفله.',
     plan: 'الخطة', paymentNotConnected: 'دفع يدوي',
     publish: 'انشر', unpublish: 'ألغِ النشر',
+    proViews: 'إحصائيات زيارات آخر 7 أيام',
+    theme: 'سمة الألوان', linksTitle: 'روابط (Google Maps، Instagram، Facebook)',
+    mapsLink: 'رابط Google Maps',
+    linksNote: 'روابط رسمية https فقط. الأزرار تظهر على موقعك العمومي فقط إذا مُلئ الرابط.',
+    seoTitle2: 'العنوان والوصف في Google / WhatsApp',
+    seoTitleField: 'عنوان الصفحة (70 حرفاً كحد أقصى)', seoDescField: 'الوصف (160 حرفاً كحد أقصى)',
+    seoNote: 'فارغ = يُستعمل عنوان ونص موقعك تلقائياً.',
+    views: 'زيارة', views7: 'الزيارات — آخر 7 أيام (Pro)',
+    viewsFreeNote: 'مجموع الزيارات. تفاصيل آخر 7 أيام خاصة بـ Pro.',
+    duplicate: 'انسخ', copyLink: 'انسخ الرابط', copied: 'تم نسخ الرابط ✅',
+    shareWhatsApp: 'شارك على WhatsApp', qrCode: 'رمز QR',
+    qrNote: 'اطبع رمز QR هذا (واجهة، بطاقة، قائمة): يفتح موقعك العمومي.',
+    downloadSvg: 'حمّل SVG', downloadPng: 'حمّل PNG',
+    duplicated: 'أُنشئت نسخة (مسودة، غير منشورة) ✅',
   },
 };
 const t = (key) => (I18N[lang] && I18N[lang][key]) || I18N.fr[key] || key;
@@ -183,17 +213,18 @@ function renderTemplates() {
       <div class="template-browser"><span></span><span></span><span></span><em>/s/votre-nom</em></div>
       <div class="template-art" style="background:${esc(tpl.gradient)}">${esc(tpl.icon)}</div>
       <div class="template-body">
-        <h3>${esc(tpl.name)}${tpl.featured ? ` <span class="badge">${esc(t('featured'))}</span>` : ''}</h3>
+        <h3>${esc(lang === 'ar' ? (tpl.nameAr || tpl.name) : (tpl.nameFr || tpl.name))}${tpl.featured ? ` <span class="badge">${esc(t('featured'))}</span>` : ''}</h3>
         <p class="muted">${esc(tpl.tagline)}</p>
         <div class="template-lines"><i></i><i></i><i class="short"></i></div>
         <a class="btn small" href="#/signup">${esc(t('useTemplate'))}</a>
       </div>
     </article>`).join('');
-  $('create-template').innerHTML = templates.map((tpl) => `<option value="${esc(tpl.id)}">${esc(tpl.icon)} ${esc(tpl.name)}${tpl.featured ? ' ★' : ''}</option>`).join('');
+  $('create-template').innerHTML = templates.map((tpl) => `<option value="${esc(tpl.id)}">${esc(tpl.icon)} ${esc(lang === 'ar' ? (tpl.nameAr || tpl.name) : (tpl.nameFr || tpl.name))}${tpl.featured ? ' ★' : ''}</option>`).join('');
 }
 async function loadTemplates() {
   const data = await api('/api/templates');
   templates = data.templates;
+  themes = data.themes || [];
   renderTemplates();
 }
 function setAuth(mode) {
@@ -215,18 +246,97 @@ async function loadDashboard() {
     : me.planStatus === 'expired' ? '⏸️ Pro expiré : vos sites publics sont en pause (rien n’est supprimé). Renouvelez depuis la facturation. / Pro expired: public sites paused, nothing deleted.'
     : '';
   const { sites } = await api('/api/sites');
-  $('sites-list').innerHTML = sites.length ? sites.map((s) => `
+  $('sites-list').innerHTML = sites.length ? sites.map((s) => {
+    const tpl = templates.find((x) => x.id === s.templateId) || {};
+    const views = s.views || { total: 0 };
+    const daily = Array.isArray(views.daily) ? views.daily : null;
+    const maxDay = daily ? Math.max(1, ...daily.map((d) => d.count)) : 1;
+    const publicUrl = location.origin + '/s/' + s.slug;
+    return `
     <article class="card">
       <h3>${esc(s.businessName)}</h3>
-      <p class="muted">${esc((templates.find((x) => x.id === s.templateId) || {}).name || s.templateId)} · ${s.language === 'ar' ? 'العربية RTL' : 'Français'}</p>
+      <p class="muted">${esc(lang === 'ar' ? (tpl.nameAr || tpl.name || s.templateId) : (tpl.nameFr || tpl.name || s.templateId))} · ${s.language === 'ar' ? 'العربية RTL' : 'Français'}</p>
       <p><code>/s/${esc(s.slug)}</code> · ${s.suspendedAt ? esc(t('suspended')) : (s.published ? esc(t('published')) : esc(t('draft')))}</p>
+      <p>👁️ <strong>${esc(views.total)}</strong> ${esc(t('views'))}</p>
+      ${daily ? `<p class="muted">${esc(t('views7'))}</p>
+        <div class="view-bars">${daily.map((d) => `<i style="height:${Math.max(8, Math.round(d.count / maxDay * 100))}%" title="${esc(d.date)} : ${esc(d.count)}"></i>`).join('')}</div>
+        <div class="view-days">${daily.map((d) => `<span>${esc(d.date.slice(8))}/${esc(d.date.slice(5, 7))}<br>${esc(d.count)}</span>`).join('')}</div>`
+        : `<p class="muted">${esc(t('viewsFreeNote'))}</p>`}
       <div class="row wrap">
         <a class="btn primary small" href="#/edit/${esc(s.id)}">${esc(t('edit'))}</a>
         <a class="btn small" href="/s/${esc(s.slug)}" target="_blank" rel="noopener">${esc(t('preview'))}</a>
+        <button class="btn small" type="button" data-copy-link="${esc(publicUrl)}">${esc(t('copyLink'))}</button>
+        <a class="btn small" href="https://wa.me/?text=${encodeURIComponent(s.businessName + ' — ' + publicUrl)}" target="_blank" rel="noopener">${esc(t('shareWhatsApp'))}</a>
+        <button class="btn small" type="button" data-qr-site="${esc(s.id)}" data-qr-slug="${esc(s.slug)}">${esc(t('qrCode'))}</button>
+        <button class="btn small" type="button" data-duplicate-site="${esc(s.id)}">${esc(t('duplicate'))}</button>
       </div>
-    </article>`).join('')
+      <div class="share-panel hidden" id="qr-panel-${esc(s.id)}"></div>
+    </article>`;
+  }).join('')
     : `<p class="muted">${esc(t('noSites'))}</p>`;
+  document.querySelectorAll('[data-copy-link]').forEach((btn) => {
+    btn.onclick = async () => {
+      try { await navigator.clipboard.writeText(btn.dataset.copyLink); btn.textContent = t('copied'); }
+      catch { prompt(t('copyLink'), btn.dataset.copyLink); }
+    };
+  });
+  document.querySelectorAll('[data-duplicate-site]').forEach((btn) => {
+    btn.onclick = async () => {
+      btn.disabled = true;
+      try {
+        await api('/api/sites/' + btn.dataset.duplicateSite + '/duplicate', { method: 'POST', body: {} });
+        alert(t('duplicated'));
+        await loadDashboard();
+      } catch (err) { alert(err.message); btn.disabled = false; }
+    };
+  });
+  document.querySelectorAll('[data-qr-site]').forEach((btn) => {
+    btn.onclick = () => toggleQrPanel(btn.dataset.qrSite, btn.dataset.qrSlug);
+  });
   show('dashboard');
+}
+async function toggleQrPanel(siteId, slug) {
+  const panel = $('qr-panel-' + siteId);
+  if (!panel) return;
+  if (!panel.classList.contains('hidden')) { panel.classList.add('hidden'); return; }
+  panel.classList.remove('hidden');
+  panel.innerHTML = '<p class="muted">QR…</p>';
+  try {
+    const data = await api('/api/sites/' + encodeURIComponent(siteId) + '/qr');
+    panel.innerHTML = `
+      <div class="qr-box">${data.svg}</div>
+      <p><code>${esc(data.url)}</code></p>
+      <p class="muted">${esc(t('qrNote'))}${data.published ? '' : ' ⚠️ ' + esc(t('draft'))}</p>
+      <div class="row wrap" style="justify-content:center">
+        <button class="btn small" type="button" data-qr-svg="${esc(siteId)}">${esc(t('downloadSvg'))}</button>
+        <button class="btn small" type="button" data-qr-png="${esc(siteId)}">${esc(t('downloadPng'))}</button>
+      </div>`;
+    panel.querySelector('[data-qr-svg]').onclick = () => {
+      const blob = new Blob([data.svg], { type: 'image/svg+xml' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'sitedar-' + slug + '-qr.svg';
+      a.click();
+      URL.revokeObjectURL(a.href);
+    };
+    panel.querySelector('[data-qr-png]').onclick = () => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1024; canvas.height = 1024;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 1024, 1024);
+        ctx.drawImage(img, 0, 0, 1024, 1024);
+        const a = document.createElement('a');
+        a.href = canvas.toDataURL('image/png');
+        a.download = 'sitedar-' + slug + '-qr.png';
+        a.click();
+      };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data.svg);
+    };
+  } catch (err) {
+    panel.innerHTML = '<p class="error">' + esc(err.message) + '</p>';
+  }
 }
 function serviceRow(s) {
   const div = document.createElement('div');
@@ -235,8 +345,20 @@ function serviceRow(s) {
     <label>Nom <input class="svc-name" maxlength="120" value="${esc(s.name || '')}" placeholder="Ex. Coupe + brushing"></label>
     <label>Description <input class="svc-desc" maxlength="300" value="${esc(s.description || '')}"></label>
     <label>Prix (DH) <input class="svc-price" inputmode="decimal" maxlength="20" value="${esc(s.price || '')}" placeholder="120"></label>
+    <span class="svc-move">
+      <button class="btn small svc-up" type="button" aria-label="Monter / up">↑</button>
+      <button class="btn small svc-down" type="button" aria-label="Descendre / down">↓</button>
+    </span>
     <button class="btn small danger svc-remove" type="button">Retirer</button>`;
   div.querySelector('.svc-remove').onclick = () => div.remove();
+  div.querySelector('.svc-up').onclick = () => {
+    const prev = div.previousElementSibling;
+    if (prev) div.parentNode.insertBefore(div, prev);
+  };
+  div.querySelector('.svc-down').onclick = () => {
+    const next = div.nextElementSibling;
+    if (next) div.parentNode.insertBefore(next, div);
+  };
   return div;
 }
 async function loadEditor(id) {
@@ -251,9 +373,11 @@ async function loadEditor(id) {
     : site.published
       ? '✅ /s/' + site.slug + ' (sous-domaine réel en Phase 2C)'
       : '📝 /s/' + site.slug + ' → 404';
-  for (const k of ['businessName', 'tagline', 'heroTitle', 'heroText', 'phone', 'whatsapp', 'city', 'address', 'openingHours', 'language']) {
+  for (const k of ['businessName', 'tagline', 'heroTitle', 'heroText', 'phone', 'whatsapp', 'city', 'address', 'openingHours', 'language', 'mapsUrl', 'instagramUrl', 'facebookUrl', 'seoTitle', 'seoDescription']) {
     $('f-' + k).value = site[k] || '';
   }
+  selectedTheme = site.theme || 'classic';
+  renderThemePicker();
   $('f-primaryColor').value = /^#[0-9a-f]{6}$/i.test(site.primaryColor || '') ? site.primaryColor : '#c2410c';
   const list = $('services-list');
   list.innerHTML = '';
@@ -264,10 +388,34 @@ async function loadEditor(id) {
   show('editor');
 }
 
+function renderThemePicker() {
+  const picker = $('theme-picker');
+  if (!picker) return;
+  const list = themes.length ? themes : [{ id: 'classic', nameFr: 'Classique', nameAr: 'كلاسيكي', swatches: ['#ffffff', '#c2410c', '#111827'] }];
+  picker.innerHTML = list.map((th) => `
+    <button type="button" role="radio" aria-checked="${th.id === selectedTheme}" data-theme-option="${esc(th.id)}"
+      class="theme-option${th.id === selectedTheme ? ' selected' : ''}">
+      <span class="theme-swatches">${(th.swatches || []).map((c) => `<i style="background:${esc(c)}"></i>`).join('')}</span>
+      <span>${esc(lang === 'ar' ? (th.nameAr || th.nameFr) : (th.nameFr || th.nameAr))}</span>
+    </button>`).join('');
+  picker.querySelectorAll('[data-theme-option]').forEach((btn) => {
+    btn.onclick = () => { selectedTheme = btn.dataset.themeOption; renderThemePicker(); };
+  });
+}
 async function loadAdmin() {
   if (!me) { location.hash = '#/login'; return; }
   if (me.role !== 'admin') { alert('Admin only.'); location.hash = '#/dashboard'; return; }
   $('admin-error').textContent = '';
+  try {
+    const { usage } = await api('/api/admin/usage');
+    $('admin-usage').innerHTML = `<p>
+      👥 ${usage.users} utilisateurs (${usage.proUsers} Pro) ·
+      🌐 ${usage.sites} sites (${usage.publishedSites} publiés, ${usage.suspendedSites} suspendus) ·
+      📸 ${usage.photos} photos (~${(usage.storageBytes / 1024).toFixed(0)} Ko) ·
+      👁️ ${usage.viewsTotal} visites ·
+      🧾 ${usage.orders} commandes · ${usage.payments} paiements confirmés (${(usage.paymentsTotalCentimes / 100).toFixed(2)} DH) ·
+      DB: ${esc(usage.db)}</p>`;
+  } catch (err) { $('admin-usage').innerHTML = '<p class="error">' + esc(err.message) + '</p>'; }
   const [{ users }, { sites }] = await Promise.all([api('/api/admin/users'), api('/api/admin/sites')]);
   $('admin-users').innerHTML = users.map((u) => `
     <article class="card">
@@ -459,10 +607,13 @@ $('editor-form').addEventListener('submit', async (e) => {
     price: row.querySelector('.svc-price').value,
   }));
   const body = { services };
-  for (const k of ['businessName', 'tagline', 'heroTitle', 'heroText', 'phone', 'whatsapp', 'city', 'address', 'openingHours', 'language', 'primaryColor']) body[k] = $('f-' + k).value;
+  for (const k of ['businessName', 'tagline', 'heroTitle', 'heroText', 'phone', 'whatsapp', 'city', 'address', 'openingHours', 'language', 'primaryColor', 'mapsUrl', 'instagramUrl', 'facebookUrl', 'seoTitle', 'seoDescription']) body[k] = $('f-' + k).value;
+  body.theme = selectedTheme;
   try {
     const { site } = await api('/api/sites/' + currentSite.id, { method: 'PUT', body });
     currentSite = site;
+    selectedTheme = site.theme || 'classic';
+    renderThemePicker();
     $('editor-title').textContent = site.businessName;
     $('editor-success').textContent = '✅ ' + t('save') + ' OK.';
   } catch (err) { $('editor-error').textContent = err.message; }

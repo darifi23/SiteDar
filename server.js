@@ -1,6 +1,6 @@
 'use strict';
 /**
- * SiteDar (working name only) — Website Builder SaaS, Phase 2B.
+ * SiteDar (working name only) — Website Builder SaaS, v2.1 (Track B).
  * Zero-dependency Node.js.
  *
  * Storage: async adapter interface with two implementations:
@@ -15,12 +15,17 @@
  * Free/Pro plans enforced server-side, manual billing (integer centimes,
  * admin-confirmed, append-only ledger). Pricing is a hypothesis / early
  * access; no online payment gateway, no invented payment details.
+ * v2.1: 7 templates, colour themes, hours/Maps/social links, QR share
+ * tools, SEO/Open Graph, privacy-light view counter (counts only, no
+ * visitor tracking), duplicate site, admin usage totals.
  * Domains/subdomains are Phase 2C (needs Waha's domain decision).
  */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const { encodeQr, qrSvg } = require('./lib/qr');
+const { renderTrustPage } = require('./lib/trust-pages');
 
 const ROOT = __dirname;
 const PUBLIC_DIR = path.join(ROOT, 'public');
@@ -56,7 +61,7 @@ const MAX_PHOTO_BYTES = 900 * 1024; // stored (decoded) cap per photo
 // Travel first: approved first segment (travel agencies), others kept.
 const TEMPLATES = [
   {
-    id: 'travel', name: 'Travel Agency', icon: '✈️', featured: true, gradient: 'linear-gradient(135deg,#0c4a6e,#0284c7)',
+    id: 'travel', nameFr: 'Agence de voyage', nameAr: 'وكالة أسفار', name: 'Travel Agency', icon: '✈️', featured: true, gradient: 'linear-gradient(135deg,#0c4a6e,#0284c7)',
     defaultColor: '#0369a1', tagline: 'Voyages · Omra · Billets',
     heroTitle: 'Voyagez l’esprit tranquille', heroText: 'Billets, hôtels, Omra et voyages organisés, avec un accompagnement de A à Z.',
     services: [
@@ -66,7 +71,7 @@ const TEMPLATES = [
     ],
   },
   {
-    id: 'cafe', name: 'Cafe / Restaurant', icon: '☕', gradient: 'linear-gradient(135deg,#7c2d12,#ea580c)',
+    id: 'cafe', nameFr: 'Café / Restaurant', nameAr: 'مقهى / مطعم', name: 'Cafe / Restaurant', icon: '☕', gradient: 'linear-gradient(135deg,#7c2d12,#ea580c)',
     defaultColor: '#c2410c', tagline: 'Café · Restaurant · Terrasse',
     heroTitle: 'Bienvenue chez nous', heroText: 'Une cuisine simple, fraîche et faite maison, au cœur de votre ville.',
     services: [
@@ -76,7 +81,7 @@ const TEMPLATES = [
     ],
   },
   {
-    id: 'salon', name: 'Salon / Beauty', icon: '✂️', gradient: 'linear-gradient(135deg,#831843,#ec4899)',
+    id: 'salon', nameFr: 'Salon / Beauté', nameAr: 'صالون / تجميل', name: 'Salon / Beauty', icon: '✂️', gradient: 'linear-gradient(135deg,#831843,#ec4899)',
     defaultColor: '#be185d', tagline: 'Coiffure · Beauté · Soins',
     heroTitle: 'Révélez votre beauté', heroText: 'Coupe, coloration et soins par une équipe attentive, sur rendez-vous.',
     services: [
@@ -86,7 +91,7 @@ const TEMPLATES = [
     ],
   },
   {
-    id: 'portfolio', name: 'Portfolio / Freelancer', icon: '💼', gradient: 'linear-gradient(135deg,#312e81,#7c3aed)',
+    id: 'portfolio', nameFr: 'Portfolio / Freelance', nameAr: 'محفظة / مستقل', name: 'Portfolio / Freelancer', icon: '💼', gradient: 'linear-gradient(135deg,#312e81,#7c3aed)',
     defaultColor: '#6d28d9', tagline: 'Freelance · Services · Projets',
     heroTitle: 'Je crée des solutions pour votre business', heroText: 'Présentez vos services, vos projets et recevez des demandes directement sur WhatsApp.',
     services: [
@@ -95,7 +100,48 @@ const TEMPLATES = [
       { name: 'Consultation', description: 'Une heure pour clarifier votre projet.', price: '200' },
     ],
   },
+  {
+    id: 'clinic', nameFr: 'Clinique / Médecin', nameAr: 'عيادة / طبيب', name: 'Clinic / Doctor', icon: '🩺', gradient: 'linear-gradient(135deg,#134e4a,#0d9488)',
+    defaultColor: '#0f766e', tagline: 'Santé · Consultations · Rendez-vous',
+    heroTitle: 'Votre santé, notre priorité', heroText: 'Consultations, suivi et prévention par une équipe attentive. Prenez rendez-vous simplement sur WhatsApp.',
+    services: [
+      { name: 'Consultation générale', description: 'Examen complet et ordonnance si nécessaire.', price: '200' },
+      { name: 'Suivi / contrôle', description: 'Visite de suivi après traitement.', price: '100' },
+      { name: 'Certificat médical', description: 'Délivré après consultation.', price: '50' },
+    ],
+  },
+  {
+    id: 'gym', nameFr: 'Salle de sport / Coach', nameAr: 'قاعة رياضة / مدرب', name: 'Gym / Coach', icon: '🏋️', gradient: 'linear-gradient(135deg,#1c1917,#dc2626)',
+    defaultColor: '#b91c1c', tagline: 'Fitness · Musculation · Coaching',
+    heroTitle: 'Atteignez vos objectifs', heroText: 'Programmes adaptés à votre niveau, coachs motivants et équipements modernes. Première séance d’essai sur demande.',
+    services: [
+      { name: 'Abonnement mensuel', description: 'Accès libre à la salle, 7j/7.', price: '200' },
+      { name: 'Coaching personnel', description: 'Séance individuelle avec programme personnalisé.', price: '150' },
+      { name: 'Cours collectif', description: 'Cardio, renforcement ou stretching en groupe.', price: '50' },
+    ],
+  },
+  {
+    id: 'artisan', nameFr: 'Artisan / Services', nameAr: 'حرفي / خدمات', name: 'Artisan / Services', icon: '🔧', gradient: 'linear-gradient(135deg,#713f12,#d97706)',
+    defaultColor: '#b45309', tagline: 'Plomberie · Électricité · Réparations',
+    heroTitle: 'Un artisan de confiance, près de chez vous', heroText: 'Interventions rapides, devis clair avant travaux et travail soigné. Décrivez votre besoin sur WhatsApp.',
+    services: [
+      { name: 'Dépannage urgent', description: 'Intervention le jour même selon disponibilité.', price: '150' },
+      { name: 'Devis travaux', description: 'Visite et estimation gratuite sans engagement.', price: '' },
+      { name: 'Installation complète', description: 'Pose et mise en service, garantie main-d’œuvre.', price: '500' },
+    ],
+  },
 ];
+
+/* v2.1 colour themes. 'classic' is the Phase 2B look: template hero
+   gradient + the site's own primaryColor. Other themes carry their own
+   palette; primaryColor stays stored and applies again on classic. */
+const THEMES = [
+  { id: 'classic', nameFr: 'Classique', nameAr: 'كلاسيكي', bg: '#ffffff', surface: '#f9fafb', ink: '#111827', muted: '#6b7280', line: '#e5e7eb', primary: null, heroGradient: null, swatches: ['#ffffff', '#c2410c', '#111827'] },
+  { id: 'ocean', nameFr: 'Océan', nameAr: 'محيط', bg: '#f0f9ff', surface: '#e0f2fe', ink: '#0c2d3f', muted: '#47708a', line: '#bae6fd', primary: '#0369a1', heroGradient: 'linear-gradient(135deg,#082f49,#0284c7)', swatches: ['#f0f9ff', '#0369a1', '#082f49'] },
+  { id: 'emerald', nameFr: 'Émeraude', nameAr: 'زمردي', bg: '#f2fbf5', surface: '#dcfce7', ink: '#12291a', muted: '#4c6b57', line: '#bbf7d0', primary: '#15803d', heroGradient: 'linear-gradient(135deg,#052e16,#16a34a)', swatches: ['#f2fbf5', '#15803d', '#052e16'] },
+  { id: 'night', nameFr: 'Nuit', nameAr: 'ليلي', bg: '#111827', surface: '#1f2937', ink: '#f9fafb', muted: '#a7b0bf', line: '#374151', primary: '#f59e0b', heroGradient: 'linear-gradient(135deg,#030712,#374151)', swatches: ['#111827', '#f59e0b', '#f9fafb'] },
+];
+const themeById = (id) => THEMES.find((t) => t.id === id) || THEMES[0];
 const templateById = (id) => TEMPLATES.find((t) => t.id === id);
 
 function esc(value) {
@@ -170,7 +216,43 @@ function normalizeSite(s) {
   if (s.suspendedAt === undefined) s.suspendedAt = null;
   if (s.logo === undefined) s.logo = null;
   if (!Array.isArray(s.gallery)) s.gallery = [];
+  // v2.1 fields — defaults keep pre-v2.1 sites working unchanged.
+  if (!THEMES.some((t) => t.id === s.theme)) s.theme = 'classic';
+  for (const k of ['mapsUrl', 'instagramUrl', 'facebookUrl', 'seoTitle', 'seoDescription']) {
+    if (typeof s[k] !== 'string') s[k] = '';
+  }
+  if (!Number.isFinite(s.viewsTotal) || s.viewsTotal < 0) s.viewsTotal = 0;
+  if (!s.viewsDaily || typeof s.viewsDaily !== 'object' || Array.isArray(s.viewsDaily)) s.viewsDaily = {};
   return s;
+}
+
+/**
+ * Validate an owner-supplied external link (v2.1). https only, no
+ * credentials in the URL, host allowlist per kind. Returns the
+ * normalized URL string, '' for empty, or null when invalid.
+ */
+function validateExternalUrl(value, kind) {
+  const raw = String(value == null ? '' : value).trim();
+  if (!raw) return '';
+  if (raw.length > 500) return null;
+  let u;
+  try { u = new URL(raw); } catch { return null; }
+  if (u.protocol !== 'https:' || u.username || u.password) return null;
+  const host = u.hostname.toLowerCase();
+  const pathName = u.pathname || '/';
+  if (kind === 'maps') {
+    const googleMaps = (host === 'google.com' || host === 'www.google.com') && (pathName === '/maps' || pathName.startsWith('/maps/'));
+    const ok = googleMaps || host === 'maps.google.com' || host === 'maps.app.goo.gl' ||
+      (host === 'goo.gl' && (pathName === '/maps' || pathName.startsWith('/maps/')));
+    return ok ? u.href : null;
+  }
+  if (kind === 'instagram') {
+    return (host === 'instagram.com' || host === 'www.instagram.com') ? u.href : null;
+  }
+  if (kind === 'facebook') {
+    return ['facebook.com', 'www.facebook.com', 'm.facebook.com', 'fb.com', 'www.fb.com'].includes(host) ? u.href : null;
+  }
+  return null;
 }
 
 /**
@@ -415,7 +497,12 @@ function sanitizeSiteInput(body, existing) {
     if (body[key] !== undefined) out[key] = String(body[key] == null ? '' : body[key]).trim().slice(0, max);
   };
   str('businessName', 120); str('tagline', 160); str('heroTitle', 160); str('heroText', 600);
-  str('city', 80); str('address', 200); str('openingHours', 160);
+  str('city', 80); str('address', 200);
+  str('seoTitle', 70); str('seoDescription', 160);
+  if (body.openingHours !== undefined) {
+    out.openingHours = String(body.openingHours == null ? '' : body.openingHours)
+      .replace(/\r\n?/g, '\n').trim().slice(0, 500);
+  }
   if (body.phone !== undefined) out.phone = cleanPhone(body.phone);
   if (body.whatsapp !== undefined) out.whatsapp = cleanPhone(body.whatsapp);
   for (const k of ['phone', 'whatsapp']) {
@@ -424,6 +511,21 @@ function sanitizeSiteInput(body, existing) {
   if (body.primaryColor !== undefined) {
     if (!/^#[0-9a-fA-F]{6}$/.test(String(body.primaryColor))) errors.push('primaryColor must be a hex color like #c2410c.');
     else out.primaryColor = String(body.primaryColor).toLowerCase();
+  }
+  if (body.theme !== undefined) {
+    if (!THEMES.some((t) => t.id === body.theme)) errors.push('theme must be one of: ' + THEMES.map((t) => t.id).join(', ') + '.');
+    else out.theme = body.theme;
+  }
+  for (const [field, kind, label] of [
+    ['mapsUrl', 'maps', 'Lien Google Maps'],
+    ['instagramUrl', 'instagram', 'Lien Instagram'],
+    ['facebookUrl', 'facebook', 'Lien Facebook'],
+  ]) {
+    if (body[field] !== undefined) {
+      const valid = validateExternalUrl(body[field], kind);
+      if (valid === null) errors.push(label + ' invalide : lien https officiel uniquement. / Invalid ' + kind + ' link (official https link only).');
+      else out[field] = valid;
+    }
   }
   if (body.language !== undefined) {
     if (!['ar', 'fr'].includes(body.language)) errors.push('language must be "ar" or "fr".');
@@ -444,14 +546,18 @@ function sanitizeSiteInput(body, existing) {
   return { out, errors };
 }
 
-function renderPublicSite(site, owner) {
+function renderPublicSite(site, owner, origin) {
+  normalizeSite(site);
   const t = templateById(site.templateId) || TEMPLATES[0];
   const ar = site.language === 'ar';
   const dir = ar ? 'rtl' : 'ltr';
   const plan = effectivePlan(owner);
   const L = ar
-    ? { services: 'خدماتنا', gallery: 'صور', contact: 'تواصل معنا', hours: 'أوقات العمل', whatsapp: 'راسلنا على واتساب', call: 'اتصل بنا', price: 'درهم', about: 'من نحن', made: 'موقع تجريبي — SiteDar (اسم مؤقت)', badge: 'صُنع بواسطة SiteDar', demoPhotos: 'صور توضيحية — أضف صورك الحقيقية من المحرر.' }
-    : { services: 'Nos services', gallery: 'Galerie', contact: 'Contact', hours: 'Horaires', whatsapp: 'Discuter sur WhatsApp', call: 'Nous appeler', price: 'DH', about: 'À propos', made: 'Site de test — SiteDar (nom de travail)', badge: 'Créé avec SiteDar', demoPhotos: 'Visuels de démonstration — ajoutez vos vraies photos depuis l’éditeur.' };
+    ? { services: 'خدماتنا', gallery: 'صور', contact: 'تواصل معنا', hours: 'أوقات العمل', whatsapp: 'راسلنا على واتساب', call: 'اتصل بنا', price: 'درهم', about: 'من نحن', made: 'موقع تجريبي — SiteDar (اسم مؤقت)', badge: 'صُنع بواسطة SiteDar', demoPhotos: 'صور توضيحية — أضف صورك الحقيقية من المحرر.', directions: 'الاتجاهات على الخريطة' }
+    : { services: 'Nos services', gallery: 'Galerie', contact: 'Contact', hours: 'Horaires', whatsapp: 'Discuter sur WhatsApp', call: 'Nous appeler', price: 'DH', about: 'À propos', made: 'Site de test — SiteDar (nom de travail)', badge: 'Créé avec SiteDar', demoPhotos: 'Visuels de démonstration — ajoutez vos vraies photos depuis l’éditeur.', directions: 'Itinéraire Google Maps' };
+  const theme = themeById(site.theme);
+  const primary = theme.primary || site.primaryColor;
+  const heroGradient = theme.heroGradient || t.gradient;
   const wa = site.whatsapp ? `https://wa.me/${esc(site.whatsapp)}?text=${encodeURIComponent('Bonjour ' + site.businessName)}` : '';
   const services = (site.services || []).map((s) => `
       <article class="card"><h3>${esc(s.name)}</h3>${s.description ? `<p>${esc(s.description)}</p>` : ''}${s.price ? `<p class="price">${esc(s.price)} ${L.price}</p>` : ''}</article>`).join('');
@@ -464,37 +570,72 @@ function renderPublicSite(site, owner) {
     ? `<div class="gallery">${gallery.map((ph) => `<img class="photo" src="${esc(ph.dataUrl)}" alt="${esc(cleanAlt(ph.alt, site.businessName))}" loading="lazy">`).join('')}</div>`
     : `<div class="gallery">
 <div class="tile" style="background:${t.gradient}">${t.icon}</div>
-<div class="tile" style="background:linear-gradient(135deg,${esc(site.primaryColor)},#111827)">✦</div>
-<div class="tile" style="background:linear-gradient(135deg,#111827,${esc(site.primaryColor)})">✦</div>
+<div class="tile" style="background:linear-gradient(135deg,${esc(primary)},#111827)">✦</div>
+<div class="tile" style="background:linear-gradient(135deg,#111827,${esc(primary)})">✦</div>
 </div><p class="tag">${L.demoPhotos}</p>`;
   const brandHtml = logo
     ? `<img class="logo-img" src="${esc(logo.dataUrl)}" alt="${esc(cleanAlt(logo.alt, site.businessName))}">`
     : `<span>${t.icon}</span>`;
   const badgeHtml = plan.badge
     ? `<p class="sitedar-badge"><a href="/" rel="noopener">${esc(L.badge)}</a></p>` : '';
+  // v2.1 SEO / social preview. og:image is the real logo (Pro) or first
+  // gallery photo when present — never a fake/stock image.
+  const seoTitle = site.seoTitle || `${site.businessName} — ${site.tagline || t.name}`;
+  const seoDescription = site.seoDescription || site.heroText || site.tagline || site.businessName;
+  const canonicalPath = '/s/' + site.slug;
+  const canonicalUrl = origin ? origin.replace(/\/+$/, '') + canonicalPath : canonicalPath;
+  const ogPhoto = logo || gallery[0] || null;
+  const seoHead = `<title>${esc(seoTitle)}</title>
+<meta name="description" content="${esc(seoDescription)}">
+<link rel="canonical" href="${esc(canonicalUrl)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="SiteDar">
+<meta property="og:title" content="${esc(seoTitle)}">
+<meta property="og:description" content="${esc(seoDescription)}">
+<meta property="og:url" content="${esc(canonicalUrl)}">
+<meta property="og:locale" content="${ar ? 'ar_MA' : 'fr_MA'}">${ogPhoto ? `
+<meta property="og:image" content="${esc(ogPhoto.dataUrl)}">` : ''}
+<meta name="twitter:card" content="${ogPhoto ? 'summary_large_image' : 'summary'}">
+<meta name="twitter:title" content="${esc(seoTitle)}">
+<meta name="twitter:description" content="${esc(seoDescription)}">${ogPhoto ? `
+<meta name="twitter:image" content="${esc(ogPhoto.dataUrl)}">` : ''}`;
+  // Only allowlisted https links render (re-validated, never raw input).
+  const mapsUrl = validateExternalUrl(site.mapsUrl, 'maps') || '';
+  const instagramUrl = validateExternalUrl(site.instagramUrl, 'instagram') || '';
+  const facebookUrl = validateExternalUrl(site.facebookUrl, 'facebook') || '';
+  const socialHtml = (mapsUrl || instagramUrl || facebookUrl)
+    ? `<p class="social-row">${mapsUrl ? `<a class="btn social" href="${esc(mapsUrl)}" target="_blank" rel="noopener">📍 ${esc(L.directions)}</a>` : ''}${instagramUrl ? `<a class="btn social" href="${esc(instagramUrl)}" target="_blank" rel="noopener">📸 Instagram</a>` : ''}${facebookUrl ? `<a class="btn social" href="${esc(facebookUrl)}" target="_blank" rel="noopener">👍 Facebook</a>` : ''}</p>`
+    : '';
+  const hoursHtml = site.openingHours
+    ? `<div class="hours"><h3>🕐 ${esc(L.hours)}</h3><p>${String(site.openingHours).split('\n').map((line) => esc(line)).join('<br>')}</p></div>`
+    : '';
   return `<!DOCTYPE html>
-<html lang="${ar ? 'ar' : 'fr'}" dir="${dir}">
+<html lang="${ar ? 'ar' : 'fr'}" dir="${dir}" data-theme="${esc(theme.id)}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(site.businessName)} — ${esc(site.tagline || t.name)}</title>
+${seoHead}
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;background:#fff;line-height:1.55}
-header{position:sticky;top:0;background:rgba(255,255,255,.95);border-bottom:1px solid #e5e7eb;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
-.brand{font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:10px}.tag{color:#6b7280;font-size:.9rem}
+:root{--bg:${theme.bg};--surface:${theme.surface};--ink:${theme.ink};--muted:${theme.muted};--line:${theme.line};--primary:${esc(primary)}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg);line-height:1.55}
+header{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;font-size:1.1rem;display:flex;align-items:center;gap:10px}.tag{color:var(--muted);font-size:.9rem}
 .logo-img{height:44px;width:auto;max-width:160px;object-fit:contain;border-radius:8px}
 .photo{width:100%;height:190px;object-fit:cover;border-radius:16px;display:block}
 .sitedar-badge{text-align:center;margin:0;padding:10px;background:#fff7ed;border-top:1px solid #fed7aa;font-weight:700}
 .sitedar-badge a{color:#9a3412;text-decoration:none}
-.hero{background:${t.gradient};color:#fff;padding:64px 20px;text-align:center}
+.hero{background:${heroGradient};color:#fff;padding:64px 20px;text-align:center}
 .hero h1{font-size:clamp(1.9rem,6vw,3.2rem);margin:0 0 12px}.hero p{max-width:640px;margin:0 auto 24px;opacity:.95}
-.btn{display:inline-block;background:${esc(site.primaryColor)};color:#fff;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:999px}
+.btn{display:inline-block;background:var(--primary);color:#fff;text-decoration:none;font-weight:700;padding:13px 24px;border-radius:999px}
+.btn.social{background:var(--surface);color:var(--ink);border:1px solid var(--line);padding:10px 18px;margin:4px}
+.social-row{display:flex;flex-wrap:wrap;gap:4px}
+.hours{margin:14px 0}.hours h3{margin:0 0 4px}.hours p{margin:0}
 .btn.light{background:#fff;color:#111827}
 section{max-width:1040px;margin:0 auto;padding:44px 20px}h2{font-size:1.6rem;margin:0 0 18px}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
-.card{border:1px solid #e5e7eb;border-radius:16px;padding:20px;background:#fff}.card h3{margin:0 0 8px}.price{font-weight:800;color:${esc(site.primaryColor)};font-size:1.1rem}
+.card{border:1px solid var(--line);border-radius:16px;padding:20px;background:var(--bg)}.card h3{margin:0 0 8px}.price{font-weight:800;color:var(--primary);font-size:1.1rem}
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
 .tile{height:150px;border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:2.6rem;color:#fff}
-.contact{background:#f9fafb;border-radius:20px;padding:28px}
-footer{text-align:center;color:#6b7280;padding:28px 16px;font-size:.9rem;border-top:1px solid #e5e7eb}
+.contact{background:var(--surface);border-radius:20px;padding:28px}
+footer{text-align:center;color:var(--muted);padding:28px 16px;font-size:.9rem;border-top:1px solid var(--line)}
 .wa-float{position:fixed;bottom:18px;inset-inline-end:18px;background:#22c55e;color:#fff;text-decoration:none;font-weight:800;padding:14px 20px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 @media (max-width:640px){.hero{padding:44px 16px}section{padding:32px 16px}header{padding:10px 14px}}
 </style></head>
@@ -508,7 +649,8 @@ ${wa ? `<a class="btn light" href="${wa}" target="_blank" rel="noopener">${L.wha
 <section><h2>${L.gallery}</h2>${galleryHtml}</section>
 <section><div class="contact"><h2>${L.contact}</h2>
 ${site.address || site.city ? `<p>📍 ${esc([site.address, site.city].filter(Boolean).join(', '))}</p>` : ''}
-${site.openingHours ? `<p>🕐 ${L.hours} : ${esc(site.openingHours)}</p>` : ''}
+${hoursHtml}
+${socialHtml}
 ${site.phone ? `<p>📞 <a href="tel:+${esc(site.phone)}">${esc(site.phone)}</a></p>` : ''}
 ${wa ? `<p><a class="btn" href="${wa}" target="_blank" rel="noopener">${L.whatsapp}</a></p>` : ''}
 </div></section>
@@ -537,87 +679,40 @@ function renderPausedSite(site, reason) {
 </body></html>`;
 }
 
-/* Trust pages (Phase 2B): terms / privacy / contact / pricing, AR + FR.
-   Honest early-access wording: pricing is a hypothesis, payment is manual,
-   staging data is ephemeral until Neon is connected, email not connected.
-   No invented testimonials, clients, bank details or numbers. */
-const TRUST_PAGES = {
-  pricing: {
-    fr: { title: 'Tarifs — SiteDar (accès anticipé)', body: `
-      <p><strong>Accès anticipé :</strong> ces tarifs sont une hypothèse en cours de validation, pas une offre définitive. Le paiement est <strong>manuel</strong> (pas de paiement en ligne par carte) et l’activation est faite par un administrateur après confirmation.</p>
-      <h2>Free — 0 DH</h2><ul><li>1 site une page, adresse /s/votre-nom</li><li>4 modèles, arabe / français, bouton WhatsApp</li><li>Jusqu’à 3 photos de galerie</li><li>Badge « Créé avec SiteDar » sur le site public</li></ul>
-      <h2>Pro — 49 DH/mois ou 490 DH/an (hypothèse)</h2><ul><li>Jusqu’à 5 sites</li><li>Logo + jusqu’à 12 photos de galerie par site</li><li>Sans badge SiteDar</li><li>Domaine personnalisé : prévu plus tard (Phase 2C), pas encore actif</li></ul>
-      <h2>Fait pour vous — 499 DH une fois (hypothèse)</h2><p>Nous créons votre site pour vous, puis l’abonnement Pro prend le relais. Service en accès anticipé, sur demande.</p>
-      <h2>Comment payer ?</h2><p>Créez une commande depuis votre tableau de bord, puis contactez-nous : les instructions de paiement manuel vous seront données après la commande. Envoyez ensuite votre référence de paiement ; un administrateur confirme et active le Pro. Aucun détail bancaire n’est affiché ici.</p>
-      <p>Après expiration du Pro : 7 jours de grâce (site en ligne), puis le site public se met en pause poliment — rien n’est supprimé, le renouvellement le réactive.</p>` },
-    ar: { title: 'الأثمنة — SiteDar (وصول مبكر)', body: `
-      <p><strong>وصول مبكر:</strong> هذه الأثمنة فرضية قيد التحقق، وليست عرضاً نهائياً. الدفع <strong>يدوي</strong> (لا دفع بالبطاقة عبر الإنترنت) والتفعيل يقوم به مسؤول بعد التأكيد.</p>
-      <h2>Free — 0 درهم</h2><ul><li>موقع واحد من صفحة، عنوان /s/اسمك</li><li>4 قوالب، عربية / فرنسية، زر WhatsApp</li><li>حتى 3 صور في المعرض</li><li>شارة «صُنع بواسطة SiteDar» على الموقع العمومي</li></ul>
-      <h2>Pro — 49 درهم/شهر أو 490 درهم/سنة (فرضية)</h2><ul><li>حتى 5 مواقع</li><li>شعار + حتى 12 صورة في المعرض لكل موقع</li><li>بدون شارة SiteDar</li><li>النطاق الخاص: مخطط لاحقاً (المرحلة 2C)، غير مفعّل بعد</li></ul>
-      <h2>نصنعه لك — 499 درهم مرة واحدة (فرضية)</h2><p>ننشئ موقعك نيابة عنك، ثم يتولى اشتراك Pro المتابعة. خدمة وصول مبكر، عند الطلب.</p>
-      <h2>كيف تدفع؟</h2><p>أنشئ طلباً من لوحة التحكم ثم تواصل معنا: تعليمات الدفع اليدوي تُعطى بعد الطلب. أرسل بعدها مرجع الدفع؛ مسؤول يؤكد ويفعّل Pro. لا تُعرض أي تفاصيل بنكية هنا.</p>
-      <p>بعد انتهاء Pro: 7 أيام سماح (الموقع يبقى)، ثم يتوقف الموقع العمومي بلطف — لا يُحذف شيء، والتجديد يعيده.</p>` },
-  },
-  terms: {
-    fr: { title: 'Conditions d’utilisation — SiteDar (accès anticipé)', body: `
-      <p>SiteDar est un nom de travail non enregistré, en <strong>accès anticipé / version de test</strong>. Le service peut changer, et pendant la phase de test les données d’essai peuvent être réinitialisées (base permanente en cours de connexion).</p>
-      <h2>Votre contenu</h2><p>Vous restez propriétaire de vos textes et photos. Vous êtes responsable de leur exactitude et de vos droits dessus. Les sites illégaux, trompeurs ou abusifs peuvent être suspendus par un administrateur.</p>
-      <h2>Plans et paiement manuel</h2><p>Les tarifs affichés sont une hypothèse en validation. Le paiement est manuel et confirmé par un administrateur ; le Pro commence à la confirmation. Après expiration et 7 jours de grâce, le site public se met en pause sans suppression du contenu.</p>
-      <h2>Limites honnêtes</h2><p>Pas encore : domaines personnalisés/sous-domaines réels, email automatique, paiement en ligne, boutique e-commerce. L’adresse publique est /s/votre-nom.</p>` },
-    ar: { title: 'شروط الاستعمال — SiteDar (وصول مبكر)', body: `
-      <p>SiteDar اسم مؤقت غير مسجل، في <strong>وصول مبكر / نسخة تجريبية</strong>. الخدمة قد تتغير، وخلال مرحلة الاختبار قد تُعاد تهيئة بيانات التجربة (قاعدة دائمة قيد الربط).</p>
-      <h2>محتواك</h2><p>تبقى مالك نصوصك وصورك، ومسؤولاً عن دقتها وحقوقك عليها. المواقع غير القانونية أو المضللة أو المسيئة قد يوقفها مسؤول.</p>
-      <h2>الخطط والدفع اليدوي</h2><p>الأثمنة المعروضة فرضية قيد التحقق. الدفع يدوي ويؤكده مسؤول؛ Pro يبدأ عند التأكيد. بعد الانتهاء و7 أيام سماح، يتوقف الموقع العمومي دون حذف المحتوى.</p>
-      <h2>حدود صادقة</h2><p>ليس بعد: نطاقات خاصة/فرعية حقيقية، بريد تلقائي، دفع عبر الإنترنت، متجر إلكتروني. العنوان العمومي هو /s/اسمك.</p>` },
-  },
-  privacy: {
-    fr: { title: 'Confidentialité — SiteDar (accès anticipé)', body: `
-      <p>Nous collectons le minimum : nom, email, mot de passe (stocké haché, jamais en clair), contenu de vos sites et photos, références de paiement manuel que vous saisissez.</p>
-      <h2>Ce que nous ne faisons pas</h2><p>Pas de vente de données, pas de traqueurs publicitaires tiers dans cette version, pas d’email automatique connecté pour le moment.</p>
-      <h2>Version de test</h2><p>Pendant l’accès anticipé, la base de données permanente est en cours de connexion : les données d’essai sur l’environnement de test peuvent être réinitialisées. Ne mettez pas de données sensibles ou irremplaçables pendant le test.</p>
-      <h2>Vos droits</h2><p>Vous pouvez modifier/supprimer vos sites depuis l’éditeur et demander la suppression de votre compte via la page contact.</p>` },
-    ar: { title: 'الخصوصية — SiteDar (وصول مبكر)', body: `
-      <p>نجمع الحد الأدنى: الاسم، البريد، كلمة المرور (مخزنة مشفرة التجزئة، أبداً كنص واضح)، محتوى مواقعك وصورك، ومراجع الدفع اليدوي التي تدخلها.</p>
-      <h2>ما لا نفعله</h2><p>لا بيع للبيانات، لا متتبعات إعلانية خارجية في هذه النسخة، ولا بريد تلقائي موصول حالياً.</p>
-      <h2>نسخة تجريبية</h2><p>خلال الوصول المبكر، قاعدة البيانات الدائمة قيد الربط: بيانات التجربة على بيئة الاختبار قد تُعاد تهيئتها. لا تضع بيانات حساسة أو لا تُعوَّض أثناء الاختبار.</p>
-      <h2>حقوقك</h2><p>يمكنك تعديل/حذف مواقعك من المحرر وطلب حذف حسابك عبر صفحة التواصل.</p>` },
-  },
-  contact: {
-    fr: { title: 'Contact — SiteDar (accès anticipé)', body: `
-      <p>SiteDar est en accès anticipé. Pour le support, l’activation Pro après paiement manuel, ou une demande « fait pour vous », contactez l’équipe via le canal par lequel vous avez reçu votre invitation / lien de test.</p>
-      <p>Aucune adresse email publique ni numéro n’est affiché ici tant que le canal officiel n’est pas confirmé — nous préférons ne rien inventer.</p>
-      <p>Mot de passe oublié : utilisez « Mot de passe oublié » sur la page de connexion ; un administrateur vous enverra le lien (email automatique non connecté).</p>` },
-    ar: { title: 'تواصل — SiteDar (وصول مبكر)', body: `
-      <p>SiteDar في وصول مبكر. للدعم، أو تفعيل Pro بعد الدفع اليدوي، أو طلب «نصنعه لك»، تواصل مع الفريق عبر القناة التي وصلك منها رابط الاختبار/الدعوة.</p>
-      <p>لا يُعرض هنا أي بريد عمومي أو رقم ما دامت القناة الرسمية غير مؤكدة — نفضّل ألا نخترع شيئاً.</p>
-      <p>نسيت كلمة المرور: استعمل «نسيت كلمة المرور» في صفحة الدخول؛ مسؤول سيرسل لك الرابط (البريد التلقائي غير موصول).</p>` },
-  },
-};
-function renderTrustPage(page, lang) {
-  const ar = lang === 'ar';
-  const content = TRUST_PAGES[page][ar ? 'ar' : 'fr'];
-  const other = ar ? 'fr' : 'ar';
-  return `<!DOCTYPE html>
-<html lang="${ar ? 'ar' : 'fr'}" dir="${ar ? 'rtl' : 'ltr'}">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(content.title)}</title>
-<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#111827;line-height:1.65}
-header{border-bottom:1px solid #e5e7eb;padding:14px 20px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
-header a{color:#9a3412;font-weight:700;text-decoration:none}main{max-width:820px;margin:0 auto;padding:36px 20px}
-h1{font-size:1.8rem;line-height:1.25}h2{font-size:1.2rem;margin-top:28px}
-footer{border-top:1px solid #e5e7eb;color:#6b7280;text-align:center;padding:24px 16px;font-size:.92rem}
-@media (max-width:640px){main{padding:26px 16px}h1{font-size:1.45rem}}</style></head>
-<body>
-<header><a href="/">🏠 SiteDar</a><nav>
-<a href="/pricing?lang=${ar ? 'ar' : 'fr'}">${ar ? 'الأثمنة' : 'Tarifs'}</a> ·
-<a href="/terms?lang=${ar ? 'ar' : 'fr'}">${ar ? 'الشروط' : 'Conditions'}</a> ·
-<a href="/privacy?lang=${ar ? 'ar' : 'fr'}">${ar ? 'الخصوصية' : 'Confidentialité'}</a> ·
-<a href="/contact?lang=${ar ? 'ar' : 'fr'}">${ar ? 'تواصل' : 'Contact'}</a> ·
-<a href="/${page}?lang=${other}">${ar ? 'Français' : 'العربية'}</a>
-</nav></header>
-<main><h1>${esc(content.title)}</h1>${content.body}</main>
-<footer>SiteDar — ${ar ? 'اسم مؤقت، وصول مبكر / نسخة تجريبية' : 'nom de travail, accès anticipé / version de test'}</footer>
-</body></html>`;
+/* v2.1 view counter: counts only — no IPs, no visitor identifiers,
+   no cookies set for counting. Daily buckets kept 30 days (UTC dates).
+   Free owners see the total; the daily series is Pro-only and is never
+   included in a Free owner's API response. */
+function recordSiteView(site, now) {
+  normalizeSite(site);
+  const day = new Date(now || Date.now()).toISOString().slice(0, 10);
+  site.viewsTotal += 1;
+  site.viewsDaily[day] = (Number(site.viewsDaily[day]) || 0) + 1;
+  const cutoff = new Date((now || Date.now()) - 30 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  for (const key of Object.keys(site.viewsDaily)) if (key < cutoff) delete site.viewsDaily[key];
+  return site;
+}
+function publicSiteView(site, owner) {
+  normalizeSite(site);
+  const view = { ...site };
+  delete view.viewsDaily;
+  const views = { total: site.viewsTotal || 0 };
+  if (effectivePlan(owner).id === 'pro') {
+    views.daily = [];
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(Date.now() - i * 24 * 3600 * 1000).toISOString().slice(0, 10);
+      views.daily.push({ date, count: Number(site.viewsDaily[date]) || 0 });
+    }
+  }
+  view.views = views;
+  return view;
+}
+function requestOrigin(req) {
+  const host = String(req.headers.host || '').trim();
+  if (!/^[a-z0-9.-]+(:\d+)?$/i.test(host)) return '';
+  const proto = String(req.headers['x-forwarded-proto'] || '').split(',')[0].trim();
+  const scheme = proto === 'https' || proto === 'http' ? proto : (process.env.VERCEL ? 'https' : 'http');
+  return scheme + '://' + host;
 }
 
 function sendJson(res, status, obj, extraHeaders) {
@@ -802,7 +897,7 @@ function createHandler(options) {
 
       if (p === '/health') {
         return sendJson(res, 200, {
-          ok: true, service: 'website-builder-saas', phase: 2, stage: '2B',
+          ok: true, service: 'website-builder-saas', phase: 2, stage: '2.1',
           db: store.mode, emailConnected: false, payment: 'manual',
         });
       }
@@ -824,9 +919,22 @@ function createHandler(options) {
           return res.end('<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>404</title></head><body style="font-family:system-ui;text-align:center;padding:60px 20px"><h1>404</h1><p>Ce site n’existe pas ou n’est pas encore publié.</p></body></html>');
         }
         const owner = await store.getById('users', site.ownerId);
+        const paused = site.suspendedAt || planStatus(owner) === 'expired';
+        if (!paused) {
+          // Count the view (counts only). The owner's own preview with a
+          // logged-in session is excluded; everyone else counts once per
+          // page load. A counting failure never breaks the public page.
+          try {
+            const viewer = await currentUser(req);
+            if (!viewer || viewer.id !== site.ownerId) {
+              recordSiteView(site);
+              await store.update('sites', site);
+            }
+          } catch (err) { console.error('View count failed (page still served):', err.message); }
+        }
         const html = site.suspendedAt
           ? renderPausedSite(site)
-          : (planStatus(owner) === 'expired' ? renderPausedSite(site, 'plan-expired') : renderPublicSite(site, owner));
+          : (planStatus(owner) === 'expired' ? renderPausedSite(site, 'plan-expired') : renderPublicSite(site, owner, requestOrigin(req)));
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(html) });
         return res.end(html);
       }
@@ -835,7 +943,10 @@ function createHandler(options) {
         const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readBody(req) : {};
 
         if (p === '/api/templates' && req.method === 'GET') {
-          return sendJson(res, 200, { templates: TEMPLATES.map(({ id, name, icon, gradient, defaultColor, tagline, featured }) => ({ id, name, icon, gradient, defaultColor, tagline, featured: !!featured })) });
+          return sendJson(res, 200, {
+            templates: TEMPLATES.map(({ id, name, nameFr, nameAr, icon, gradient, defaultColor, tagline, featured }) => ({ id, name, nameFr, nameAr, icon, gradient, defaultColor, tagline, featured: !!featured })),
+            themes: THEMES.map(({ id, nameFr, nameAr, swatches }) => ({ id, nameFr, nameAr, swatches })),
+          });
         }
 
         if (p === '/api/plans' && req.method === 'GET') {
@@ -1019,6 +1130,40 @@ function createHandler(options) {
         if (p.startsWith('/api/admin/')) {
           if (user.role !== 'admin') return sendJson(res, 403, { error: 'Admin only.' });
 
+          if (p === '/api/admin/usage' && req.method === 'GET') {
+            const [users, sites, orders, payments] = await Promise.all([
+              store.list('users'), store.list('sites'),
+              store.list('billingOrders'), store.list('payments'),
+            ]);
+            let photos = 0;
+            let storageBytes = 0;
+            let viewsTotal = 0;
+            for (const site of sites) {
+              normalizeSite(site);
+              viewsTotal += site.viewsTotal || 0;
+              for (const ph of [site.logo, ...(site.gallery || [])].filter(Boolean)) {
+                photos += 1;
+                storageBytes += Number(ph.sizeBytes) || Math.floor(String(ph.dataUrl || '').length * 3 / 4);
+              }
+            }
+            const ordersByStatus = {};
+            for (const o of orders) ordersByStatus[o.status] = (ordersByStatus[o.status] || 0) + 1;
+            return sendJson(res, 200, {
+              usage: {
+                users: users.length,
+                admins: users.filter((u) => u.role === 'admin').length,
+                proUsers: users.filter((u) => planStatus(u) === 'pro' || planStatus(u) === 'grace').length,
+                sites: sites.length,
+                publishedSites: sites.filter((site) => site.published && !site.suspendedAt).length,
+                suspendedSites: sites.filter((site) => site.suspendedAt).length,
+                photos, storageBytes, viewsTotal,
+                orders: orders.length, ordersByStatus,
+                payments: payments.length,
+                paymentsTotalCentimes: payments.reduce((sum, pay) => sum + (pay.amountCentimes || 0), 0),
+                db: store.mode,
+              },
+            });
+          }
           if (p === '/api/admin/users' && req.method === 'GET') {
             const users = await store.list('users');
             const sites = await store.list('sites');
@@ -1153,7 +1298,7 @@ function createHandler(options) {
         /* ---------------- Sites (tenant-scoped) ---------------- */
         if (p === '/api/sites' && req.method === 'GET') {
           const sites = (await store.list('sites')).filter((s) => s.ownerId === user.id);
-          return sendJson(res, 200, { sites });
+          return sendJson(res, 200, { sites: sites.map((site) => publicSiteView(site, user)) });
         }
         if (p === '/api/sites' && req.method === 'POST') {
           const template = templateById(String(body.templateId || ''));
@@ -1175,7 +1320,7 @@ function createHandler(options) {
           const { out, errors } = sanitizeSiteInput({
             businessName: body.businessName, tagline: template.tagline, heroTitle: template.heroTitle,
             heroText: template.heroText, primaryColor: template.defaultColor, language: body.language || 'fr',
-            services: template.services, phone: '', whatsapp: '', city: '', address: '', openingHours: '',
+            services: template.services, phone: '', whatsapp: '', city: '', address: '', openingHours: '', theme: body.theme || 'classic',
           }, null);
           if (errors.length) return sendJson(res, 400, { error: errors.join(' ') });
           const site = normalizeSite({
@@ -1188,7 +1333,71 @@ function createHandler(options) {
             if (err.code === 'UNIQUE_CONFLICT') return sendJson(res, 409, { error: 'This slug is already taken. Choose another.' });
             throw err;
           }
-          return sendJson(res, 201, { site });
+          return sendJson(res, 201, { site: publicSiteView(site, user) });
+        }
+
+        /* v2.1 duplicate site (owner-only, plan site limit applies). */
+        const duplicateMatch = p.match(/^\/api\/sites\/([0-9a-f-]{36})\/duplicate$/i);
+        if (duplicateMatch && req.method === 'POST') {
+          const found = await store.getById('sites', duplicateMatch[1]);
+          const source = found && found.ownerId === user.id ? found : null;
+          if (!source) return sendJson(res, 404, { error: 'Site not found.' });
+          const plan = effectivePlan(user);
+          const ownSites = (await store.list('sites')).filter((site) => site.ownerId === user.id);
+          if (ownSites.length >= plan.maxSites) {
+            return sendJson(res, 403, {
+              error: plan.id === 'free'
+                ? 'Plan Free : 1 site maximum, duplication impossible. Passez à Pro (49 DH/mois, paiement manuel) pour jusqu’à 5 sites. / Free plan: 1 site max, cannot duplicate.'
+                : 'Plan Pro : 5 sites maximum. Supprimez un site avant de dupliquer. / Pro plan: 5 sites max.',
+              code: 'PLAN_LIMIT', plan: plan.id, maxSites: plan.maxSites,
+            });
+          }
+          normalizeSite(source);
+          let slug = null;
+          for (let n = 1; n <= 99 && !slug; n++) {
+            const suffix = n === 1 ? '-copie' : '-copie-' + n;
+            const candidate = source.slug.slice(0, 40 - suffix.length).replace(/-+$/, '') + suffix;
+            if (!validateSlug(candidate) && !(await store.getByUniq('sites', candidate))) slug = candidate;
+          }
+          if (!slug) return sendJson(res, 409, { error: 'Impossible de générer une adresse libre pour la copie. / Could not generate a free slug for the copy.' });
+          const copyPhoto = (ph) => (ph ? { ...JSON.parse(JSON.stringify(ph)), id: crypto.randomUUID() } : null);
+          const copy = normalizeSite({
+            ...JSON.parse(JSON.stringify(source)),
+            id: crypto.randomUUID(), slug,
+            businessName: (source.businessName + ' (copie)').slice(0, 120),
+            published: false, suspendedAt: null,
+            logo: copyPhoto(source.logo),
+            gallery: (source.gallery || []).map(copyPhoto),
+            viewsTotal: 0, viewsDaily: {},
+            createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+          });
+          try { await store.insert('sites', copy); }
+          catch (err) {
+            if (err.code === 'UNIQUE_CONFLICT') return sendJson(res, 409, { error: 'This slug is already taken. Choose another.' });
+            throw err;
+          }
+          return sendJson(res, 201, { site: publicSiteView(copy, user) });
+        }
+
+        /* v2.1 QR code for the public site URL (owner-only). */
+        const qrMatch = p.match(/^\/api\/sites\/([0-9a-f-]{36})\/qr$/i);
+        if (qrMatch && req.method === 'GET') {
+          const found = await store.getById('sites', qrMatch[1]);
+          const site = found && found.ownerId === user.id ? found : null;
+          if (!site) return sendJson(res, 404, { error: 'Site not found.' });
+          const publicUrl = requestOrigin(req) + '/s/' + site.slug;
+          const svg = qrSvg(publicUrl, site.businessName + ' — ' + publicUrl);
+          if (!svg) return sendJson(res, 400, { error: 'URL too long for a QR code.' });
+          const qr = encodeQr(publicUrl);
+          if (url.searchParams.get('format') === 'svg') {
+            res.writeHead(200, {
+              'Content-Type': 'image/svg+xml; charset=utf-8',
+              'Content-Disposition': `attachment; filename="sitedar-${site.slug}-qr.svg"`,
+              'Content-Length': Buffer.byteLength(svg),
+            });
+            return res.end(svg);
+          }
+          return sendJson(res, 200, { url: publicUrl, svg, version: qr.version, size: qr.size, published: !!site.published });
         }
 
         /* Photos: logo (Pro) + gallery (Free 3 / Pro 12), owner-only. */
@@ -1208,7 +1417,7 @@ function createHandler(options) {
             if (!removed) return sendJson(res, 404, { error: 'Photo not found.' });
             site.updatedAt = new Date().toISOString();
             await store.update('sites', site);
-            return sendJson(res, 200, { ok: true, site });
+            return sendJson(res, 200, { ok: true, site: publicSiteView(site, user) });
           }
           const kind = body.kind === 'logo' ? 'logo' : (body.kind === 'gallery' ? 'gallery' : null);
           if (!kind) return sendJson(res, 400, { error: 'kind must be "logo" or "gallery".' });
@@ -1237,7 +1446,7 @@ function createHandler(options) {
           else site.gallery.push(photo);
           site.updatedAt = new Date().toISOString();
           await store.update('sites', site);
-          return sendJson(res, 201, { photo: { ...photo, dataUrl: undefined }, site });
+          return sendJson(res, 201, { photo: { ...photo, dataUrl: undefined }, site: publicSiteView(site, user) });
         }
 
         const siteMatch = p.match(/^\/api\/sites\/([0-9a-f-]{36})(\/publish)?$/i);
@@ -1251,17 +1460,20 @@ function createHandler(options) {
             site.published = body.published !== undefined ? !!body.published : !site.published;
             site.updatedAt = new Date().toISOString();
             await store.update('sites', site);
-            return sendJson(res, 200, { site });
+            return sendJson(res, 200, { site: publicSiteView(site, user) });
           }
-          if (req.method === 'GET') return sendJson(res, 200, { site });
+          if (req.method === 'GET') return sendJson(res, 200, { site: publicSiteView(site, user) });
           if (req.method === 'PUT') {
             const { out, errors } = sanitizeSiteInput(body, site);
             if (errors.length) return sendJson(res, 400, { error: errors.join(' ') });
             Object.assign(site, out, { updatedAt: new Date().toISOString() });
             // Suspension is admin-controlled; owner edits cannot clear it.
             site.suspendedAt = found.suspendedAt || null;
+            // Views are server-counted; owner edits cannot forge them.
+            site.viewsTotal = found.viewsTotal || 0;
+            site.viewsDaily = found.viewsDaily || {};
             await store.update('sites', site);
-            return sendJson(res, 200, { site });
+            return sendJson(res, 200, { site: publicSiteView(site, user) });
           }
           if (req.method === 'DELETE') {
             await store.remove('sites', site.id);
@@ -1318,7 +1530,7 @@ if (require.main === module) {
   const server = createServer();
   server.ready.then(() => {
     server.listen(port, () => {
-      console.log(`SiteDar (working name) Phase 2B running at http://localhost:${port}`);
+      console.log(`SiteDar (working name) v2.1 running at http://localhost:${port}`);
       console.log(`DB mode: ${server.store.mode}${server.store.mode === 'neon' ? ' (DATABASE_URL set)' : ' (local JSON)'}`);
       if (!process.env.DATABASE_URL && process.env.NODE_ENV !== 'production') {
         console.log(`Local demo login: ${DEMO_EMAIL} / ${DEMO_PASSWORD} (local test only)`);
@@ -1352,3 +1564,7 @@ module.exports.effectivePlan = effectivePlan;
 module.exports.validatePhotoDataUrl = validatePhotoDataUrl;
 module.exports.addMonths = addMonths;
 module.exports.MAX_PHOTO_BYTES = MAX_PHOTO_BYTES;
+module.exports.THEMES = THEMES;
+module.exports.validateExternalUrl = validateExternalUrl;
+module.exports.encodeQr = encodeQr;
+module.exports.qrSvg = qrSvg;

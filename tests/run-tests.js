@@ -45,7 +45,7 @@ async function main() {
     r = await req('GET', '/health');
     check('landing', 'health ok', r.status === 200 && r.json && r.json.ok === true);
     r = await req('GET', '/api/templates');
-    check('templates', 'exactly 4 templates listed', r.status === 200 && r.json.templates.length === 4,
+    check('templates', 'exactly 7 templates listed (v2.1)', r.status === 200 && r.json.templates.length === 7,
       JSON.stringify(r.json && r.json.templates && r.json.templates.map((t) => t.id)));
 
     // Demo seed
@@ -201,8 +201,8 @@ async function main() {
     check('polish', 'mobile nav panel CSS (single-row topbar, dropdown menu)',
       css.text.includes('.nav-panel.open') && css.text.includes('flex-wrap:nowrap'));
     r = await req('GET', '/api/templates');
-    check('polish', 'travel template featured first, 4 templates kept',
-      r.json.templates[0].id === 'travel' && r.json.templates[0].featured === true && r.json.templates.length === 4);
+    check('polish', 'travel template featured first, 7 templates kept',
+      r.json.templates[0].id === 'travel' && r.json.templates[0].featured === true && r.json.templates.length === 7);
     r = await req('GET', '/health');
     check('polish', 'health reports db mode json-local, phase 2, email not connected',
       r.json.db === 'json-local' && r.json.phase === 2 && r.json.emailConnected === false);
@@ -716,11 +716,201 @@ async function main() {
       check('trust', page + ' page served AR RTL', r.status === 200 && r.text.includes('dir="rtl"'));
     }
     r = await req('GET', '/health');
-    check('trust', 'health marks stage 2B, manual payment', r.json.stage === '2B' && r.json.payment === 'manual');
+    check('trust', 'health marks stage 2.1, manual payment', r.json.stage === '2.1' && r.json.payment === 'manual');
     const home2b = await req('GET', '/');
     check('trust', 'landing links trust pages, no stale 2B-locked copy',
       home2b.text.includes('href="/pricing"') && home2b.text.includes('href="/terms"') &&
       !home2b.text.includes('Photos personnalisées — Phase 2B, pas encore actif'));
+
+    /* ---------------- v2.1: templates, themes, links, QR, SEO, views, duplicate ---------------- */
+    r = await req('GET', '/api/templates');
+    const tplIds = r.json.templates.map((x) => x.id);
+    check('v21-templates', 'clinic/gym/artisan listed, travel still first',
+      tplIds[0] === 'travel' && ['clinic', 'gym', 'artisan'].every((id) => tplIds.includes(id)));
+    check('v21-templates', 'new templates have AR + FR names',
+      r.json.templates.filter((x) => ['clinic', 'gym', 'artisan'].includes(x.id))
+        .every((x) => x.nameAr && x.nameFr));
+    check('v21-themes', 'templates API exposes 4 themes with swatches',
+      Array.isArray(r.json.themes) && r.json.themes.length === 4 &&
+      r.json.themes.every((x) => x.id && x.nameFr && x.nameAr && x.swatches.length === 3));
+
+    r = await req('POST', '/api/auth/signup', { body: { name: 'V21 Owner', email: 'v21@test.local', password: 'secret6' } });
+    const v21Cookie = r.cookie;
+    const v21Id = r.json.user.id;
+    r = await req('POST', '/api/sites', { cookie: v21Cookie, body: { templateId: 'clinic', businessName: 'Clinique Atlas', slug: 'v21-clinic', language: 'fr' } });
+    const v21Site = r.json.site;
+    check('v21-templates', 'clinic site created with defaults + classic theme',
+      r.status === 201 && v21Site.templateId === 'clinic' && v21Site.theme === 'classic' && v21Site.services.length === 3);
+    r = await req('POST', `/api/sites/${v21Site.id}/duplicate`, { cookie: v21Cookie, body: {} });
+    check('v21-duplicate', 'free duplicate blocked 403 PLAN_LIMIT (1 site)',
+      r.status === 403 && r.json.code === 'PLAN_LIMIT');
+
+    r = await req('PUT', '/api/sites/' + v21Site.id, { cookie: v21Cookie, body: {
+      theme: 'ocean',
+      openingHours: 'Lun–Ven 09:00 – 19:00\nSam 09:00 – 13:00 <b>sur RDV</b>',
+      mapsUrl: 'https://maps.app.goo.gl/abc123XYZ',
+      instagramUrl: 'https://www.instagram.com/clinique.atlas',
+      facebookUrl: 'https://www.facebook.com/cliniqueatlas',
+      seoTitle: 'Clinique Atlas <script>alert(1)</script> Agadir',
+      seoDescription: 'Consultations à Agadir "devis" & rendez-vous WhatsApp.',
+      services: [
+        { name: 'Service B', description: 'Deuxième', price: '100' },
+        { name: 'Service A', description: 'Premier', price: '200' },
+      ],
+    } });
+    check('v21-themes', 'theme + hours + links + SEO saved',
+      r.status === 200 && r.json.site.theme === 'ocean' &&
+      r.json.site.mapsUrl.includes('maps.app.goo.gl') &&
+      r.json.site.instagramUrl.includes('instagram.com/clinique.atlas') &&
+      r.json.site.seoTitle.includes('Clinique Atlas'));
+    r = await req('PUT', '/api/sites/' + v21Site.id, { cookie: v21Cookie, body: { theme: 'rainbow' } });
+    check('v21-themes', 'invalid theme rejected 400', r.status === 400);
+    for (const [field, bad] of [
+      ['mapsUrl', 'javascript:alert(1)'],
+      ['mapsUrl', 'http://maps.app.goo.gl/abc'],
+      ['mapsUrl', 'https://evil.example.com/maps/place'],
+      ['mapsUrl', 'https://www.google.com/search?q=clinic'],
+      ['instagramUrl', 'https://instagram.com.evil.example.com/x'],
+      ['instagramUrl', 'data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg=='],
+      ['facebookUrl', 'https://facebook.com@evil.example.com/x'],
+    ]) {
+      r = await req('PUT', '/api/sites/' + v21Site.id, { cookie: v21Cookie, body: { [field]: bad } });
+      check('v21-links', `bad ${field} rejected 400: ${bad.slice(0, 38)}`, r.status === 400, 'got ' + r.status);
+    }
+    r = await req('PUT', '/api/sites/' + v21Site.id, { cookie: v21Cookie, body: {
+      mapsUrl: 'https://www.google.com/maps/place/Agadir',
+      seoTitle: 'T'.repeat(120), seoDescription: 'D'.repeat(300),
+    } });
+    check('v21-links', 'google.com/maps link accepted, SEO caps enforced (70/160)',
+      r.status === 200 && r.json.site.mapsUrl.includes('/maps/place/') &&
+      r.json.site.seoTitle.length === 70 && r.json.site.seoDescription.length === 160);
+    // restore readable SEO for render checks
+    await req('PUT', '/api/sites/' + v21Site.id, { cookie: v21Cookie, body: {
+      seoTitle: 'Clinique Atlas <script>alert(1)</script> Agadir',
+      seoDescription: 'Consultations à Agadir "devis" & rendez-vous WhatsApp.',
+    } });
+
+    await req('POST', `/api/sites/${v21Site.id}/publish`, { cookie: v21Cookie, body: { published: true } });
+    r = await req('GET', '/s/v21-clinic');
+    check('v21-themes', 'public page applies ocean theme (data-theme + CSS vars)',
+      r.status === 200 && r.text.includes('data-theme="ocean"') && r.text.includes('--primary:#0369a1'));
+    check('v21-links', 'public hours multiline rendered + escaped',
+      r.text.includes('Lun–Ven 09:00') && r.text.includes('<br>Sam 09:00') &&
+      !r.text.includes('<b>sur RDV</b>') && r.text.includes('&lt;b&gt;sur RDV'));
+    check('v21-links', 'public Maps/Instagram/Facebook buttons rendered',
+      r.text.includes('https://www.google.com/maps/place/Agadir') &&
+      r.text.includes('https://www.instagram.com/clinique.atlas') &&
+      r.text.includes('https://www.facebook.com/cliniqueatlas') &&
+      r.text.includes('Itinéraire Google Maps'));
+    check('v21-seo', 'SEO title/description + OG/Twitter tags, escaped',
+      r.text.includes('<title>Clinique Atlas &lt;script&gt;') &&
+      !r.text.includes('<title>Clinique Atlas <script>') &&
+      r.text.includes('property="og:title"') && r.text.includes('property="og:description"') &&
+      r.text.includes('name="twitter:card"') && r.text.includes('&quot;devis&quot;'));
+    check('v21-seo', 'canonical /s/:slug present, no og:image without photo',
+      r.text.includes('rel="canonical"') && r.text.includes('/s/v21-clinic') &&
+      !r.text.includes('property="og:image"'));
+    check('v21-reorder', 'services render in saved order (B before A)',
+      r.text.indexOf('Service B') !== -1 && r.text.indexOf('Service B') < r.text.indexOf('Service A'));
+
+    // View counter: anonymous counts, owner preview excluded, free gating
+    const viewsBefore = (await req('GET', '/api/sites/' + v21Site.id, { cookie: v21Cookie })).json.site.views.total;
+    await req('GET', '/s/v21-clinic');
+    await req('GET', '/s/v21-clinic');
+    let siteView = (await req('GET', '/api/sites/' + v21Site.id, { cookie: v21Cookie })).json.site;
+    check('v21-views', 'anonymous public views increment total (+2)',
+      siteView.views.total === viewsBefore + 2, `${viewsBefore} -> ${siteView.views.total}`);
+    await req('GET', '/s/v21-clinic', { cookie: v21Cookie });
+    siteView = (await req('GET', '/api/sites/' + v21Site.id, { cookie: v21Cookie })).json.site;
+    check('v21-views', 'owner logged-in preview does not count',
+      siteView.views.total === viewsBefore + 2);
+    check('v21-views', 'free API: total only, daily series not leaked',
+      siteView.views.daily === undefined && siteView.viewsDaily === undefined);
+
+    // QR endpoint
+    r = await req('GET', `/api/sites/${v21Site.id}/qr`, { cookie: v21Cookie });
+    check('v21-qr', 'owner QR: SVG + public URL + version/size',
+      r.status === 200 && r.json.svg.startsWith('<svg') && r.json.url.endsWith('/s/v21-clinic') &&
+      r.json.version >= 1 && r.json.size === 17 + r.json.version * 4 && r.json.published === true);
+    const qrSvgRes = await fetch(base + `/api/sites/${v21Site.id}/qr?format=svg`, { headers: { Cookie: v21Cookie } });
+    check('v21-qr', 'QR SVG download format + attachment header',
+      qrSvgRes.status === 200 && /image\/svg\+xml/.test(qrSvgRes.headers.get('content-type') || '') &&
+      /attachment/.test(qrSvgRes.headers.get('content-disposition') || '') &&
+      (await qrSvgRes.text()).startsWith('<svg'));
+    r = await req('GET', `/api/sites/${v21Site.id}/qr`, { cookie: omarCookie2 });
+    check('v21-qr', 'cross-tenant QR 404 (isolation)', r.status === 404);
+    r = await req('GET', `/api/sites/${v21Site.id}/qr`);
+    check('v21-qr', 'unauthenticated QR 401', r.status === 401);
+    const { encodeQr } = require('../server');
+    const qrUnit = encodeQr('https://sitedar-staging.vercel.app/s/v21-clinic');
+    const m = qrUnit.modules;
+    const finderOk = (x0, y0) => m[y0][x0] && m[y0][x0 + 6] && m[y0 + 6][x0] && m[y0 + 3][x0 + 3] && !m[y0 + 1][x0 + 1];
+    check('v21-qr', 'encoder structure: 3 finder patterns + timing + dark module',
+      finderOk(0, 0) && finderOk(qrUnit.size - 7, 0) && finderOk(0, qrUnit.size - 7) &&
+      m[6][8] === true && m[8][6] === true && m[qrUnit.size - 8][8] === true);
+
+    // Photo -> og:image; reorder persistence
+    r = await req('POST', `/api/sites/${v21Site.id}/photos`, { cookie: v21Cookie, body: { kind: 'gallery', dataUrl: PNG_1PX, alt: 'Clinique' } });
+    check('v21-seo', 'gallery photo upload for og:image', r.status === 201);
+    r = await req('GET', '/s/v21-clinic');
+    check('v21-seo', 'og:image + twitter:image use real gallery photo',
+      r.text.includes('property="og:image" content="data:image/png;base64') &&
+      r.text.includes('name="twitter:image"') && r.text.includes('summary_large_image'));
+    r = await req('PUT', '/api/sites/' + v21Site.id, { cookie: v21Cookie, body: { services: [
+      { name: 'Service A', description: 'Premier', price: '200' },
+      { name: 'Service B', description: 'Deuxième', price: '100' },
+    ] } });
+    const reordered = (await req('GET', '/api/sites/' + v21Site.id, { cookie: v21Cookie })).json.site;
+    check('v21-reorder', 'service reorder persisted (A before B)',
+      r.status === 200 && reordered.services[0].name === 'Service A' && reordered.services[1].name === 'Service B');
+
+    // Pro: daily views + duplicate + gym/artisan
+    r = await req('POST', `/api/admin/users/${v21Id}/grant`, { cookie: adminCookie, body: { period: 'monthly' } });
+    check('v21-views', 'admin grant Pro for v2.1 owner', r.status === 200 && r.json.user.planStatus === 'pro');
+    siteView = (await req('GET', '/api/sites/' + v21Site.id, { cookie: v21Cookie })).json.site;
+    check('v21-views', 'pro API: last-7-days series present, today counted',
+      Array.isArray(siteView.views.daily) && siteView.views.daily.length === 7 &&
+      siteView.views.daily[6].count >= 3 &&
+      siteView.views.daily.reduce((sum, d) => sum + d.count, 0) <= siteView.views.total);
+    r = await req('POST', `/api/sites/${v21Site.id}/duplicate`, { cookie: v21Cookie, body: {} });
+    const v21Copy = r.json.site;
+    check('v21-duplicate', 'pro duplicate: -copie slug, unpublished, views reset, content copied',
+      r.status === 201 && v21Copy.slug === 'v21-clinic-copie' && v21Copy.published === false &&
+      v21Copy.views.total === 0 && v21Copy.theme === 'ocean' && v21Copy.gallery.length === 1 &&
+      v21Copy.gallery[0].id !== reordered.gallery[0].id);
+    r = await req('GET', '/s/v21-clinic-copie');
+    check('v21-duplicate', 'duplicate public URL 404 while unpublished', r.status === 404);
+    r = await req('POST', `/api/sites/${v21Site.id}/duplicate`, { cookie: v21Cookie, body: {} });
+    check('v21-duplicate', 'second duplicate gets -copie-2 slug',
+      r.status === 201 && r.json.site.slug === 'v21-clinic-copie-2');
+    r = await req('POST', `/api/sites/${v21Site.id}/duplicate`, { cookie: omarCookie2, body: {} });
+    check('v21-duplicate', 'cross-tenant duplicate 404 (isolation)', r.status === 404);
+    r = await req('POST', '/api/sites', { cookie: v21Cookie, body: { templateId: 'gym', businessName: 'Atlas Gym', slug: 'v21-gym' } });
+    check('v21-templates', 'gym site created', r.status === 201 && r.json.site.templateId === 'gym');
+    r = await req('POST', '/api/sites', { cookie: v21Cookie, body: { templateId: 'artisan', businessName: 'SOS Plomberie', slug: 'v21-artisan', language: 'ar' } });
+    check('v21-templates', 'artisan site created (Arabic)', r.status === 201 && r.json.site.templateId === 'artisan');
+
+    // Admin usage totals
+    r = await req('GET', '/api/admin/usage', { cookie: v21Cookie });
+    check('v21-admin', 'usage forbidden for non-admin 403', r.status === 403);
+    r = await req('GET', '/api/admin/usage');
+    check('v21-admin', 'usage unauthenticated 401', r.status === 401);
+    r = await req('GET', '/api/admin/usage', { cookie: adminCookie });
+    const usage = r.json.usage || {};
+    const storeUsers = server.store.data.users.length;
+    const storeSites = server.store.data.sites.length;
+    const storePaymentsTotal = server.store.data.payments.reduce((sum, pay) => sum + (pay.amountCentimes || 0), 0);
+    check('v21-admin', 'usage totals match store (users/sites/payments centimes)',
+      r.status === 200 && usage.users === storeUsers && usage.sites === storeSites &&
+      usage.paymentsTotalCentimes === storePaymentsTotal && usage.photos > 0 &&
+      usage.storageBytes > 0 && usage.viewsTotal > 0 && usage.publishedSites > 0,
+      JSON.stringify(usage));
+    r = await req('GET', '/');
+    check('v21-admin', 'landing shows 7 templates copy + editor v2.1 fields',
+      r.text.includes('7 modèles') && r.text.includes('id="theme-picker"') &&
+      r.text.includes('id="f-mapsUrl"') && r.text.includes('id="f-seoTitle"') &&
+      r.text.includes('id="admin-usage"'));
+
 
     // Persistence: DB file written, password not stored in plain text
     const dbRaw = fs.readFileSync(path.join(tmpDir, 'db.json'), 'utf8');

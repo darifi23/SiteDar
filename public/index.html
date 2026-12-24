@@ -39,8 +39,8 @@
     </div>
 
     <section class="block" id="templates">
-      <h2 data-i18n="templatesTitle">4 modèles prêts pour le Maroc</h2>
-      <p class="muted" data-i18n="templatesSub">Agence de voyage en premier — notre premier segment — puis café, salon et freelance.</p>
+      <h2 data-i18n="templatesTitle">7 modèles prêts pour le Maroc</h2>
+      <p class="muted" data-i18n="templatesSub">Agence de voyage en premier — notre premier segment — puis café, salon, freelance, clinique, salle de sport et artisan.</p>
       <div class="grid" id="template-grid"></div>
     </section>
 
@@ -52,7 +52,7 @@
           <ul>
             <li data-i18n="free1">1 site une page</li>
             <li><span data-i18n="free2">Adresse</span> <code>/s/votre-nom</code> <span data-i18n="free2b">(sous-domaine réel en Phase 2C)</span></li>
-            <li data-i18n="free3">4 modèles, arabe / français, bouton WhatsApp</li>
+            <li data-i18n="free3">7 modèles, arabe / français, bouton WhatsApp, QR code de partage</li>
             <li data-i18n="free4">Jusqu’à 3 photos de galerie</li>
             <li data-i18n="free5">Badge « Créé avec SiteDar » sur le site public</li>
           </ul>
@@ -64,6 +64,7 @@
             <li data-i18n="pro1">Jusqu’à 5 sites</li>
             <li data-i18n="pro2">Logo + jusqu’à 12 photos de galerie par site</li>
             <li data-i18n="pro3">Sans badge SiteDar</li>
+            <li data-i18n="proViews">Statistiques de visites des 7 derniers jours</li>
             <li>🔒 <span data-i18n="pro4">Domaine personnalisé (ex. votrecafe.ma) — Phase 2C, pas encore actif</span></li>
           </ul>
           <p class="muted" data-i18n="proNote">Paiement manuel (pas de carte en ligne) : créez une commande, contactez-nous pour les instructions, envoyez votre référence, un administrateur active le Pro. Fait pour vous : 499 DH une fois (hypothèse), sur demande.</p>
@@ -186,13 +187,31 @@
         <label>WhatsApp <input id="f-whatsapp" inputmode="tel" placeholder="2126…"></label>
         <label><span data-i18n="city">Ville</span> <input id="f-city" maxlength="80"></label>
         <label><span data-i18n="address">Adresse</span> <input id="f-address" maxlength="200"></label>
-        <label><span data-i18n="hours">Horaires d’ouverture</span> <input id="f-openingHours" maxlength="160" placeholder="Lun–Sam 09:00 – 19:00"></label>
+        <label><span data-i18n="hours">Horaires d’ouverture (une ligne par jour)</span> <textarea id="f-openingHours" rows="3" maxlength="500" placeholder="Lun–Ven 09:00 – 19:00&#10;Sam 09:00 – 13:00"></textarea></label>
         <label><span data-i18n="language">Langue</span>
           <select id="f-language"><option value="fr">Français (LTR)</option><option value="ar">العربية (RTL)</option></select>
         </label>
       </div>
 
-      <h3 data-i18n="services">Services / articles</h3>
+      <h3 data-i18n="theme">Thème de couleurs</h3>
+      <div id="theme-picker" class="theme-picker" role="radiogroup" aria-label="Theme"></div>
+
+      <h3 class="mt" data-i18n="linksTitle">Liens (Google Maps, Instagram, Facebook)</h3>
+      <div class="grid two">
+        <label><span data-i18n="mapsLink">Lien Google Maps</span> <input id="f-mapsUrl" inputmode="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"></label>
+        <label>Instagram <input id="f-instagramUrl" inputmode="url" maxlength="500" placeholder="https://instagram.com/votrebusiness"></label>
+        <label>Facebook <input id="f-facebookUrl" inputmode="url" maxlength="500" placeholder="https://facebook.com/votrebusiness"></label>
+      </div>
+      <p class="muted" data-i18n="linksNote">Liens officiels https uniquement. Les boutons apparaissent sur votre site public seulement si le lien est rempli.</p>
+
+      <h3 class="mt" data-i18n="seoTitle2">Titre et description Google / WhatsApp</h3>
+      <div class="grid two">
+        <label><span data-i18n="seoTitleField">Titre de la page (70 caractères max)</span> <input id="f-seoTitle" maxlength="70" placeholder="Ex. Clinique Atlas — Agadir"></label>
+        <label><span data-i18n="seoDescField">Description (160 caractères max)</span> <input id="f-seoDescription" maxlength="160" placeholder="Ce que les clients voient sur Google et WhatsApp"></label>
+      </div>
+      <p class="muted" data-i18n="seoNote">Vide = titre et texte de votre site utilisés automatiquement.</p>
+
+      <h3 class="mt" data-i18n="services">Services / articles</h3>
       <div id="services-list"></div>
       <button class="btn small" id="service-add" type="button" data-i18n="addService">+ Ajouter un service</button>
 
@@ -266,6 +285,9 @@
       <button class="btn" id="admin-export" type="button">⬇ Exporter les données (JSON)</button>
     </div>
     <p class="muted">L’export contient les empreintes de mots de passe : gardez le fichier secret.</p>
+
+    <h3 class="mt">Utilisation (usage)</h3>
+    <div id="admin-usage" class="card"><p class="muted">Chargement…</p></div>
 
     <h3 class="mt">Utilisateurs</h3>
     <div id="admin-users" class="grid"></div>
